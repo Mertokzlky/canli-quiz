@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { setServerWaking } from '../lib/serverStatus';
 
 // Her testten sonra ekranı ve tarayıcı depolamasını temizle.
 afterEach(() => {
@@ -7,6 +8,8 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  setServerWaking(false);
 });
 
 // jsdom'da olmayan tarayıcı özellikleri (animasyon kütüphanesi "hareketi azalt" ayarını okur).

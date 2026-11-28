@@ -154,6 +154,18 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 {isRegister ? 'Giriş yapın' : 'Kayıt olun'}
               </Link>
             </p>
+            {isRegister && (
+              <p className="text-center text-xs text-slate-500">
+                Kayıt olunca hangi bilgilerin saklandığını{' '}
+                <Link
+                  to="/gizlilik"
+                  className="font-medium underline underline-offset-2 hover:text-slate-700"
+                >
+                  gizlilik sayfasında
+                </Link>{' '}
+                okuyabilirsin.
+              </p>
+            )}
           </form>
         </div>
       </main>

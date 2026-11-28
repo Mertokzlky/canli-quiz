@@ -1,8 +1,28 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: { port: 5173 },
+/**
+ * Paylaşım kartındaki görsel adresi tam adres olmalı. Adres VITE_SITE_URL'den, o yoksa Vercel'in
+ * derleme sırasında verdiği üretim alan adından alınır; ikisi de yoksa göreli adres kalır.
+ */
+function siteUrlPlugin(siteUrl: string): Plugin {
+  return {
+    name: 'canli-quiz-site-url',
+    transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', siteUrl),
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), '');
+  const siteUrl = (
+    env.VITE_SITE_URL ||
+    (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
+  ).replace(/\/+$/, '');
+
+  return {
+    plugins: [react(), tailwindcss(), siteUrlPlugin(siteUrl)],
+    server: { port: 5173 },
+  };
 });

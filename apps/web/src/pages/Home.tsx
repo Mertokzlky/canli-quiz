@@ -153,6 +153,20 @@ export function HomePage() {
           — 700'den fazla hazır soruyla saniyeler içinde başlayın.
         </p>
       </main>
+
+      <footer className="mx-auto flex w-full max-w-5xl justify-center gap-5 px-4 pb-6 text-xs text-brand-200/80">
+        <Link to="/gizlilik" className="transition hover:text-white">
+          Gizlilik
+        </Link>
+        <a
+          href="https://github.com/Mertokzlky/canli-quiz"
+          target="_blank"
+          rel="noreferrer"
+          className="transition hover:text-white"
+        >
+          GitHub
+        </a>
+      </footer>
     </div>
   );
 }

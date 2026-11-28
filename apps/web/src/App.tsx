@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppLayout, RequireAuth } from './components/Layout';
+import { ServerWakeBanner } from './components/ServerWakeBanner';
 import { Spinner } from './components/ui';
 import { AuthProvider } from './lib/auth';
 import { HomePage } from './pages/Home';
@@ -29,32 +31,48 @@ const QuickQuizPage = lazy(() =>
 const QuizEditorPage = lazy(() =>
   import('./pages/QuizEditor').then((m) => ({ default: m.QuizEditorPage })),
 );
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFound').then((m) => ({ default: m.NotFoundPage })),
+);
+const PrivacyPage = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.PrivacyPage })));
 
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<Spinner />}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/oyun/:pin" element={<PlayerGamePage />} />
-            <Route path="/giris" element={<AuthPage mode="login" />} />
-            <Route path="/kayit" element={<AuthPage mode="register" />} />
-            <Route element={<AppLayout />}>
-              <Route path="/panel" element={<DashboardPage />} />
-              <Route path="/quiz/yeni" element={<QuizEditorPage />} />
-              <Route path="/quiz/hizli" element={<QuickQuizPage />} />
-              <Route path="/quiz/:id/duzenle" element={<QuizEditorPage />} />
-              <Route path="/gecmis" element={<GameHistoryPage />} />
-              <Route path="/gecmis/:id" element={<GameHistoryDetailPage />} />
-            </Route>
-            <Route element={<RequireAuth />}>
-              <Route path="/sunucu/:quizId" element={<HostGamePage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+        <ServerWakeBanner />
+        <AppRoutes />
       </BrowserRouter>
     </AuthProvider>
+  );
+}
+
+function AppRoutes() {
+  // Başka bir sayfaya geçilince hata ekranı kapanır; çöken sayfa diğerlerini kilitlemez.
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={<Spinner />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/oyun/:pin" element={<PlayerGamePage />} />
+          <Route path="/giris" element={<AuthPage mode="login" />} />
+          <Route path="/kayit" element={<AuthPage mode="register" />} />
+          <Route path="/gizlilik" element={<PrivacyPage />} />
+          <Route element={<AppLayout />}>
+            <Route path="/panel" element={<DashboardPage />} />
+            <Route path="/quiz/yeni" element={<QuizEditorPage />} />
+            <Route path="/quiz/hizli" element={<QuickQuizPage />} />
+            <Route path="/quiz/:id/duzenle" element={<QuizEditorPage />} />
+            <Route path="/gecmis" element={<GameHistoryPage />} />
+            <Route path="/gecmis/:id" element={<GameHistoryDetailPage />} />
+          </Route>
+          <Route element={<RequireAuth />}>
+            <Route path="/sunucu/:quizId" element={<HostGamePage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }

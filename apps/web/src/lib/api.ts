@@ -13,6 +13,7 @@ import type {
   QuizSummary,
   RegisterInput,
 } from '@canli-quiz/shared';
+import { setServerWaking } from './serverStatus';
 
 export const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? 'http://localhost:4000';
 const TOKEN_KEY = 'canli-quiz:token';
@@ -48,22 +49,91 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** Bu kadar süren bir istek "sunucu uyanıyor" şeridini açar. */
+const SLOW_REQUEST_MS = 4000;
+/** Uyuyan sunucunun uyanması için en fazla bu kadar beklenir. */
+export const WAKE_TIMEOUT_MS = 90_000;
+const WAKE_RETRY_MS = 3000;
+
+const unreachable = () =>
+  new ApiRequestError(0, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let wakeAttempt: Promise<{ up: boolean; wasDown: boolean }> | null = null;
+
+/**
+ * Sunucu cevap verene kadar sağlık adresini yoklar. Aynı anda başarısız olan istekler aynı
+ * beklemeyi paylaşır. `wasDown`, sunucunun gerçekten kapalı olduğunu (ilk yoklamanın da
+ * başarısız olduğunu) söyler.
+ */
+function waitForServer() {
+  wakeAttempt ??= (async () => {
+    const deadline = Date.now() + WAKE_TIMEOUT_MS;
+    let wasDown = false;
+    for (;;) {
+      // Cihaz çevrimdışıysa sunucuyu beklemenin anlamı yok.
+      if (navigator.onLine === false) return { up: false, wasDown };
+      try {
+        const res = await fetch(`${SERVER_URL}/health`, { cache: 'no-store' });
+        if (res.ok) return { up: true, wasDown };
+      } catch {
+        // Henüz uyanmadı.
+      }
+      wasDown = true;
+      setServerWaking(true);
+      if (Date.now() + WAKE_RETRY_MS > deadline) return { up: false, wasDown };
+      await sleep(WAKE_RETRY_MS);
+    }
+  })().finally(() => {
+    wakeAttempt = null;
+  });
+  return wakeAttempt;
+}
+
+/** Sayfa açılır açılmaz uyuyan sunucuyu sessizce uyandırmaya başlar (şerit göstermez). */
+export function warmUpServer() {
+  fetch(`${SERVER_URL}/health`, { cache: 'no-store' }).catch(() => {});
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
-  let res: Response;
-  try {
-    res = await fetch(`${SERVER_URL}${path}`, {
+  const send = () =>
+    fetch(`${SERVER_URL}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  } catch {
-    throw new ApiRequestError(0, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+
+  // Uyuyan sunucu isteği uyanana kadar bekletebilir ya da bağlantıyı reddedebilir; iki durumda
+  // da kullanıcı hata yerine "sunucu uyanıyor" şeridini görür.
+  const slowTimer = setTimeout(() => setServerWaking(true), SLOW_REQUEST_MS);
+  let res: Response;
+  try {
+    try {
+      res = await send();
+    } catch {
+      const { up, wasDown } = await waitForServer();
+      // Sunucu baştan beri açıksa hata başka bir yerdeydi; veri değiştiren bir isteği tekrar
+      // göndermek onu iki kez işletebilir. Sadece okuma istekleri yeniden denenir.
+      if (!up || (method !== 'GET' && !wasDown)) throw unreachable();
+      try {
+        res = await send();
+      } catch {
+        throw unreachable();
+      }
+    }
+  } catch (err) {
+    setServerWaking(false);
+    throw err;
+  } finally {
+    clearTimeout(slowTimer);
   }
+  setServerWaking(false);
 
   if (res.status === 204) return undefined as T;
 

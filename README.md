@@ -80,6 +80,21 @@ sonuçları quiz silinse de kalır.
 - **Parçalı yükleme:** sayfalar ihtiyaç duyuldukça yüklenir; telefondan katılan oyuncu editör ya da
   panel kodunu indirmez.
 
+## Canlı ortam için
+
+- **Uyuyan sunucu:** ücretsiz barındırmada sunucu bir süre kullanılmayınca uyur ve ilk istek bir
+  dakikayı bulabilir. Bu sırada hata yerine "Sunucu uyanıyor" şeridi görünür; istemci sunucuyu
+  yoklar ve uyanınca isteği kendiliğinden tekrarlar. Veri değiştiren istekler, sunucunun gerçekten
+  kapalı olduğu anlaşılmadan tekrarlanmaz (iki kez işlenmesin diye). Sayfa açılır açılmaz sunucu
+  arka planda uyandırılmaya başlanır.
+- **Hata ekranı ve 404:** bir sayfa çökerse beyaz ekran yerine yenileme seçeneği olan bir ekran
+  çıkar. Yeni sürüm yayınlandığında açık kalan sekmeler eski sayfa parçalarını bulamazsa site bir
+  kez kendiliğinden yenilenir.
+- **Paylaşım kartı:** link paylaşılınca görünen Open Graph görseli ve açıklaması. Görselin tam
+  adresi derlemede `VITE_SITE_URL`'den ya da Vercel'in verdiği alan adından alınır.
+- **Gizlilik sayfası:** hangi bilgilerin neden saklandığı `/gizlilik` adresinde anlatılır. Çerez,
+  reklam ya da takip aracı yoktur.
+
 ## Oyun motoru
 
 - Oyun akışı bir durum makinesidir: `LOBBY → QUESTION → REVEAL → LEADERBOARD → … → ENDED`.
