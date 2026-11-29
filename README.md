@@ -180,6 +180,41 @@ uygulama verisi klasörü) altında durur. Windows'ta PostgreSQL Türkçe karakt
 Yerel veritabanı yerine Neon'un ücretsiz katmanı ya da başka bir PostgreSQL de kullanılabilir;
 bunun için `apps/server/.env` içindeki `DATABASE_URL` değiştirilir.
 
+## Yayına alma (ücretsiz)
+
+Üç parça üç ücretsiz servise gider. Arayüz statik dosyalardan oluştuğu için Vercel'de durur.
+Sunucu sürekli açık bağlantılar (Socket.io) ve bellekteki oyun durumu gerektirdiği için Vercel
+fonksiyonlarında çalışamaz; Render'da çalışır. Veritabanı Neon'dadır; Render'ın diski geçici
+olduğu için veriler sunucunun yanında tutulmaz.
+
+| Parça      | Servis | Not                                                                |
+| ---------- | ------ | ------------------------------------------------------------------ |
+| Arayüz     | Vercel | `vercel.json` derleme, yönlendirme ve güvenlik başlıklarını içerir |
+| Sunucu     | Render | Ücretsiz katmanda 15 dk boşta kalınca uyur; ilk istek ~1 dk sürer  |
+| Veritabanı | Neon   | PostgreSQL                                                         |
+
+İki adres birbirine yazıldığı için önce isimleri seçin: ör. Render'da `canli-quiz-api` →
+`https://canli-quiz-api.onrender.com`, Vercel'de `canli-quiz` → `https://canli-quiz.vercel.app`.
+
+1. **Neon:** proje açın, bağlantı adresini kopyalayın. Havuzlu (pooled) değil doğrudan bağlantı
+   adresini kullanın; Prisma'nın tablo güncellemeleri havuz üzerinden çalışmaz.
+2. **Render** → New Web Service, bu depo:
+   - Build Command: `npm ci --include=dev && npm run build:prod -w @canli-quiz/server`
+     (derler, tabloları günceller, demo quizler yoksa ekler)
+   - Start Command: `npm start -w @canli-quiz/server`
+   - Health Check Path: `/health`
+   - Ortam değişkenleri: `NODE_ENV=production`, `DATABASE_URL` (Neon), `JWT_SECRET` (rastgele,
+     en az 32 karakter), `CLIENT_ORIGIN` (Vercel adresi). `TRUST_PROXY` Render'da kendiliğinden 1 olur.
+3. **Vercel** → Add New Project, bu depo. Kök klasör deponun kökü kalır; ayarlar `vercel.json`'dan
+   gelir. Ortam değişkeni: `VITE_SERVER_URL` (Render adresi).
+
+Sunucu canlı ortamda eksik ya da örnek değerle açılmaz: `CLIENT_ORIGIN` yoksa ya da `JWT_SECRET`
+`.env.example`'daki örnekse ne olduğunu yazıp durur. Vercel'de `VITE_SERVER_URL` unutulursa derleme
+durur. Adreslerin sonundaki `/` sorun çıkarmaz.
+
+Devam eden oyunlar sunucu belleğinde tutulduğu için yeni bir sürüm yayınlanırken süren oyunlar
+kapanır; biten oyunların sonuçları veritabanında kalır.
+
 ## REST API
 
 | Metot  | Adres                   | Yetki   | Açıklama                                            |

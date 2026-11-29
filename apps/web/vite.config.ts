@@ -21,6 +21,14 @@ export default defineConfig(({ mode }) => {
     (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
   ).replace(/\/+$/, '');
 
+  // Vercel'de sunucu adresi unutulursa site sessizce localhost'a bağlanmaya çalışır; derleme
+  // baştan dursun.
+  if (env.VERCEL && !env.VITE_SERVER_URL) {
+    throw new Error(
+      "VITE_SERVER_URL ayarlanmamış: Vercel'de ortam değişkeni olarak sunucunun adresini yazın.",
+    );
+  }
+
   return {
     plugins: [react(), tailwindcss(), siteUrlPlugin(siteUrl)],
     server: { port: 5173 },

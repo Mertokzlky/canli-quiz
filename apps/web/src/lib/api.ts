@@ -15,7 +15,11 @@ import type {
 } from '@canli-quiz/shared';
 import { setServerWaking } from './serverStatus';
 
-export const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? 'http://localhost:4000';
+// Sondaki "/" atılır; yoksa adresler "//api" gibi birleşir.
+export const SERVER_URL = (import.meta.env.VITE_SERVER_URL || 'http://localhost:4000').replace(
+  /\/+$/,
+  '',
+);
 const TOKEN_KEY = 'canli-quiz:token';
 
 export const tokenStore = {

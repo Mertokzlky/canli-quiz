@@ -1,5 +1,7 @@
 // Hazır demo quizleri ekler. Tekrar çalıştırılabilir: demo quizleri silip yeniden yazar.
 // Çalıştırmak için: npm run db:seed -w @canli-quiz/server
+// `-- --if-empty` ile çalıştırılırsa demo quizler zaten varsa dokunmaz (canlı ortamda her
+// deploy'da çalışır; quizlerin adresleri değişmesin diye yeniden yazılmaz).
 
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -121,6 +123,14 @@ async function main() {
       passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 10),
     },
   });
+
+  if (process.argv.includes('--if-empty')) {
+    const existing = await prisma.quiz.count({ where: { ownerId: demoUser.id } });
+    if (existing > 0) {
+      console.log(`Demo quizler zaten var (${existing}), dokunulmadı.`);
+      return;
+    }
+  }
 
   await prisma.quiz.deleteMany({ where: { ownerId: demoUser.id } });
 
