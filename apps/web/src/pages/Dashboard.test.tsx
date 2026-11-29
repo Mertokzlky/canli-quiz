@@ -26,6 +26,7 @@ beforeEach(() => {
     id: 'u1',
     email: 'd@example.com',
     displayName: 'Deniz Yılmaz',
+    isDemo: false,
   });
   vi.spyOn(api, 'myQuizzes').mockResolvedValue([
     quiz('1', 'Tarih Sınavı'),

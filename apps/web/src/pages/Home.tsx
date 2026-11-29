@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { PIN_LENGTH } from '@canli-quiz/shared';
+import { DemoButton } from '../components/DemoButton';
 import { StageDecor } from '../components/StageDecor';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../lib/auth';
@@ -152,6 +153,7 @@ export function HomePage() {
           )}{' '}
           — 700'den fazla hazır soruyla saniyeler içinde başlayın.
         </p>
+        {!user && <DemoButton tone="stage" />}
       </main>
 
       <footer className="mx-auto flex w-full max-w-5xl justify-center gap-5 px-4 pb-6 text-xs text-brand-200/80">

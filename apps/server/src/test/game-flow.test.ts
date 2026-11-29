@@ -130,6 +130,36 @@ describe('canlı oyun akışı', () => {
     expect(res).toEqual({ ok: false, error: 'Oyun başlatmak için giriş yapmalısınız' });
   });
 
+  it('şifresi değişen hesabın eski oturumuyla oyun açılamaz, yenisiyle açılır', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: `test-${RUN_ID}-sifre@example.com`,
+        password: 'gizli-sifre-123',
+        displayName: 'Şifreci',
+      });
+    const oldToken = reg.body.token as string;
+    const own = await request(app)
+      .post('/api/quizzes')
+      .set('Authorization', `Bearer ${oldToken}`)
+      .send(quiz);
+    const changed = await request(app)
+      .post('/api/auth/password')
+      .set('Authorization', `Bearer ${oldToken}`)
+      .send({ currentPassword: 'gizli-sifre-123', newPassword: 'yepyeni-sifre-456' });
+    expect(changed.status).toBe(200);
+
+    const stale = await client(oldToken);
+    expect(await emit(stale, 'host:create', { quizId: own.body.id })).toEqual({
+      ok: false,
+      error: 'Oyun başlatmak için giriş yapmalısınız',
+    });
+    const fresh = await client(changed.body.token as string);
+    const opened = await emit<{ pin: string }>(fresh, 'host:create', { quizId: own.body.id });
+    expect(opened.ok).toBe(true);
+    if (opened.ok) await emit(fresh, 'host:end', { pin: opened.data.pin });
+  });
+
   it('olmayan PIN ve bozuk girdi anlaşılır hata döner', async () => {
     const anon = await client();
     expect(await emit(anon, 'player:join', { pin: '999999', nickname: 'Ali' })).toMatchObject({

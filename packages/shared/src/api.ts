@@ -6,6 +6,8 @@ export interface PublicUser {
   id: string;
   email: string;
   displayName: string;
+  /** "Demo olarak dene" ile açılan geçici hesap (şifresi yoktur, 24 saat sonra silinir). */
+  isDemo: boolean;
 }
 
 export interface AuthResponse {
@@ -37,6 +39,7 @@ export interface QuizDetail {
     text: string;
     imageUrl: string | null;
     timeLimitSec: number;
+    doublePoints: boolean;
     /** isCorrect sadece quizin sahibine gönderilir. */
     choices: { id: string; text: string; isCorrect?: boolean }[];
   }[];

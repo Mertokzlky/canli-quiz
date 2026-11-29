@@ -9,9 +9,18 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+// src/demo.ts'deki DEMO_CONTENT_EMAIL ile aynı olmalı: "Demo olarak dene" bu hesabın quizlerini
+// kopyalar. (Seed sunucu modüllerini içe aktarmaz; ortam değişkeni kontrolüne takılmasın diye.)
 const DEMO_EMAIL = 'demo@canliquiz.local';
 
-type SeedQuestion = [text: string, timeLimitSec: number, choices: string[], correctIndex: number];
+type SeedQuestion = [
+  text: string,
+  timeLimitSec: number,
+  choices: string[],
+  correctIndex: number,
+  /** Çift puanlı final sorusu. */
+  doublePoints?: boolean,
+];
 
 const quizzes: { title: string; description: string; questions: SeedQuestion[] }[] = [
   {
@@ -33,7 +42,8 @@ const quizzes: { title: string; description: string; questions: SeedQuestion[] }
       ],
       ["Suyun deniz seviyesinde kaynama noktası kaç °C'dir?", 10, ['90', '100', '110', '120'], 1],
       ['Hangisi bir memeli hayvandır?', 20, ['Köpek balığı', 'Yunus', 'Penguen', 'Timsah'], 1],
-      ['Bir yılda kaç ay 31 gün çeker?', 20, ['5', '6', '7', '8'], 2],
+      ["Dünya'nın tek doğal uydusu Ay'dır.", 10, ['Doğru', 'Yanlış'], 0],
+      ['Bir yılda kaç ay 31 gün çeker?', 20, ['5', '6', '7', '8'], 2, true],
     ],
   },
   {
@@ -53,6 +63,7 @@ const quizzes: { title: string; description: string; questions: SeedQuestion[] }
         1,
       ],
       ['Hangisi bir NoSQL veritabanıdır?', 20, ['PostgreSQL', 'MySQL', 'MongoDB', 'SQLite'], 2],
+      ['HTML bir programlama dilidir.', 10, ['Doğru', 'Yanlış'], 1],
       [
         'HTTP 404 durum kodu ne anlama gelir?',
         10,
@@ -70,6 +81,7 @@ const quizzes: { title: string; description: string; questions: SeedQuestion[] }
         30,
         ['O(n)', 'O(log n)', 'O(n log n)', 'O(1)'],
         1,
+        true,
       ],
     ],
   },
@@ -107,6 +119,7 @@ const quizzes: { title: string; description: string; questions: SeedQuestion[] }
         20,
         ['İç Anadolu', 'Ege', 'Akdeniz', 'Doğu Anadolu'],
         0,
+        true,
       ],
     ],
   },
@@ -142,18 +155,21 @@ async function main() {
         isPublic: true,
         ownerId: demoUser.id,
         questions: {
-          create: quiz.questions.map(([text, timeLimitSec, choices, correctIndex], order) => ({
-            order,
-            text,
-            timeLimitSec,
-            choices: {
-              create: choices.map((choiceText, i) => ({
-                order: i,
-                text: choiceText,
-                isCorrect: i === correctIndex,
-              })),
-            },
-          })),
+          create: quiz.questions.map(
+            ([text, timeLimitSec, choices, correctIndex, doublePoints = false], order) => ({
+              order,
+              text,
+              timeLimitSec,
+              doublePoints,
+              choices: {
+                create: choices.map((choiceText, i) => ({
+                  order: i,
+                  text: choiceText,
+                  isCorrect: i === correctIndex,
+                })),
+              },
+            }),
+          ),
         },
       },
     });

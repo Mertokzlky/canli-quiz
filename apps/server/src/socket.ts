@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@canli-quiz/shared';
-import { verifyToken } from './auth/token';
+import { authenticate } from './auth/token';
 import { env } from './env';
 import { clientIp } from './net';
 import { GameManager, type GameManagerOptions, type SocketData } from './game/manager';
@@ -23,8 +23,18 @@ export function createSocketServer(httpServer: HttpServer, options?: GameManager
       env.TRUST_PROXY,
     );
     const token: unknown = socket.handshake.auth?.token;
-    if (typeof token === 'string') socket.data.userId = verifyToken(token) ?? undefined;
-    next();
+    if (typeof token !== 'string') {
+      next();
+      return;
+    }
+    // Geçersiz token ya da veritabanı hatası bağlantıyı engellemez; o zaman giriş yapmamış
+    // sayılır (oyuncu olarak katılabilir, oyun açamaz).
+    authenticate(token)
+      .then((userId) => {
+        socket.data.userId = userId ?? undefined;
+      })
+      .catch((error: unknown) => console.error('[socket] oturum doğrulanamadı:', error))
+      .finally(() => next());
   });
 
   const games = new GameManager(io, options);

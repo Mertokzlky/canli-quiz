@@ -18,6 +18,8 @@ export interface PublicQuestion {
   imageUrl: string | null;
   choices: { id: string; text: string }[];
   timeLimitSec: number;
+  /** Bu soruda kazanılan puan iki katına çıkar. */
+  doublePoints: boolean;
   /** Sorunun bittiği an, sunucu saatiyle (epoch ms). Zamanı sunucu belirler. */
   endsAt: number;
 }

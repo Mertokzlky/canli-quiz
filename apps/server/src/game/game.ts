@@ -28,6 +28,7 @@ export interface GameQuiz {
     text: string;
     imageUrl: string | null;
     timeLimitSec: number;
+    doublePoints: boolean;
     choices: { id: string; text: string; isCorrect: boolean }[];
   }[];
 }
@@ -381,6 +382,7 @@ export class Game {
         elapsedMs: answer?.elapsedMs ?? timeLimitMs,
         timeLimitMs,
         previousStreak: player.streak,
+        multiplier: question.doublePoints ? 2 : 1,
       });
       player.score += points;
       player.streak = streak;
@@ -432,6 +434,7 @@ export class Game {
       // isCorrect bilerek kopyalanmıyor.
       choices: q.choices.map((c) => ({ id: c.id, text: c.text })),
       timeLimitSec: q.timeLimitSec,
+      doublePoints: q.doublePoints,
       endsAt: this.questionEndsAt,
     };
   }

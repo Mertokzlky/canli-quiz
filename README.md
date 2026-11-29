@@ -61,6 +61,14 @@ sonuçları quiz silinse de kalır.
 
 ## Oyun deneyimi
 
+- **Kayıt olmadan dene:** ana sayfadaki ve giriş sayfasındaki butonla ziyaretçiye özel, geçici bir
+  demo hesabı açılır. Hazır demo quizlerin birer kopyası bu hesaba eklenir; herkes kendi kopyasıyla
+  oynar, biri quizi değiştirse diğerleri etkilenmez. Demo hesaplarının şifresi yoktur ve 24 saat
+  sonra quizleri ve oyun geçmişleriyle birlikte silinir. Bir IP saatte en fazla 10 demo hesabı açabilir.
+- **Doğru/Yanlış soruları:** editörde tek tıkla "Doğru" ve "Yanlış" şıklarıyla hazır gelen soru.
+- **Çift puanlı soru:** editörde işaretlenen soruda kazanılan puan (seri bonusu dahil) iki katına
+  çıkar; soru açıldığında hem sunucu ekranında hem oyuncu telefonunda "×2 puan" rozeti görünür.
+
 - **QR kod ile katılım:** lobide gösterilen QR kod oyuncuyu doğrudan takma ad ekranına götürür.
   Kod tarayıcıda üretilir; bağlantı hiçbir dış servise gönderilmez.
 - **Küfür filtresi:** açık küfür içeren takma adlar ve görünen adlar baştan reddedilir.
@@ -139,8 +147,9 @@ Tipler: [`packages/shared/src/events.ts`](packages/shared/src/events.ts),
 
 ## Puanlama
 
-`puan = 1000 × (kalan süre / toplam süre) + seri bonusu`. Seri bonusu, üst üste her doğru
-cevap için 100 puandır ve en fazla 500 olabilir. Ayrıntılar:
+`puan = (1000 × (kalan süre / toplam süre) + seri bonusu) × çarpan`. Seri bonusu, üst üste her
+doğru cevap için 100 puandır ve en fazla 500 olabilir. Çarpan normal sorularda 1, çift puanlı
+sorularda 2'dir. Ayrıntılar:
 [`packages/shared/src/scoring.ts`](packages/shared/src/scoring.ts)
 
 ## Kurulum
@@ -221,7 +230,11 @@ kapanır; biten oyunların sonuçları veritabanında kalır.
 | ------ | ----------------------- | ------- | --------------------------------------------------- |
 | POST   | `/api/auth/register`    | -       | Kayıt olur, token döner                             |
 | POST   | `/api/auth/login`       | -       | Giriş yapar, token döner                            |
+| POST   | `/api/auth/demo`        | -       | Geçici demo hesabı açar, token döner                |
 | GET    | `/api/auth/me`          | Giriş   | Oturumdaki kullanıcı                                |
+| PATCH  | `/api/auth/me`          | Giriş   | Görünen adı değiştirir                              |
+| POST   | `/api/auth/password`    | Giriş   | Şifreyi değiştirir, diğer oturumları kapatır        |
+| DELETE | `/api/auth/me`          | Giriş   | Hesabı, quizleri ve oyun geçmişiyle birlikte siler  |
 | GET    | `/api/quizzes`          | Giriş   | Kullanıcının quizleri                               |
 | GET    | `/api/quizzes/public`   | -       | Herkese açık quizler                                |
 | GET    | `/api/quizzes/:id`      | -/Giriş | Quiz ayrıntısı; doğru cevaplar sadece sahibine      |
@@ -239,6 +252,11 @@ kapanır; biten oyunların sonuçları veritabanında kalır.
 Güvenlik notları:
 
 - Şifreler bcrypt ile saklanır; giriş ve kayıt adreslerinde IP başına deneme sınırı vardır.
+- Her token kullanıcının token sürümünü taşır ve her istekte veritabanındaki sürümle karşılaştırılır.
+  Şifre değişince sürüm artar: diğer cihazlardaki oturumlar (canlı bağlantılar dahil) kapanır,
+  şifreyi değiştiren cihaz yeni token'la devam eder. Silinen hesabın token'ı da hemen geçersiz olur.
+- Şifre değiştirme ve hesap silme mevcut şifreyi ister. Yanlış şifre 401 değil 400 döner; 401
+  istemcide "oturum bitti" sayılıp kullanıcıyı çıkış yaptırırdı.
 - Hatalı giriş mesajı, e-postanın kayıtlı olup olmadığını belli etmez.
 - Gizli quizler sahibi dışındakilere 404 döner, varlıkları sızmaz. Herkese açık bir quizin
   doğru cevapları API'de gösterilmez, ama quizi kopyalayan kişi kopyada cevapları görür; editör

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '../components/Logo';
 import { buttonClass, Card } from '../components/ui';
+import { DEMO_ACCOUNT_TTL_HOURS } from '@canli-quiz/shared';
 
 const REPO_URL = 'https://github.com/Mertokzlky/canli-quiz';
 
@@ -79,25 +80,41 @@ export function PrivacyPage() {
             </p>
           </Section>
 
+          <Section title="Demo hesapları">
+            <p>
+              "Kayıt olmadan dene" ile açılan hesaplara e-posta ya da şifre girilmez. Bu hesaplar ve
+              içlerinde hazırlanan quizler, oynanan oyunların sonuçlarıyla birlikte{' '}
+              {DEMO_ACCOUNT_TTL_HOURS} saat sonra kendiliğinden silinir.
+            </p>
+          </Section>
+
           <Section title="Verilerini silmek">
             <p>
-              Quizlerini ve oyun sonuçlarını panelden istediğin zaman silebilirsin. Hesabının
-              tamamen silinmesini istersen projenin{' '}
-              <a
-                href={REPO_URL}
-                target="_blank"
-                rel="noreferrer"
+              Quizlerini ve oyun sonuçlarını panelden istediğin zaman silebilirsin. Hesabını tamamen
+              silmek için{' '}
+              <Link
+                to="/hesap"
                 className="font-semibold text-brand-600 underline underline-offset-4 hover:text-brand-700"
               >
-                GitHub sayfası
-              </a>{' '}
-              üzerinden ulaşabilirsin.
+                Hesabım
+              </Link>{' '}
+              sayfasındaki "Hesabımı sil" butonunu kullan. Hesabınla birlikte quizlerin ve oyun
+              geçmişin de hemen ve kalıcı olarak silinir.
             </p>
           </Section>
 
           <p className="rounded-2xl bg-brand-50 p-4 text-sm text-brand-900 ring-1 ring-brand-100">
             Canlı Quiz bir öğrenci portföy projesidir; ticari bir amacı yoktur. Kodun tamamı açık
-            kaynaktır, nasıl çalıştığını GitHub'da inceleyebilirsin.
+            kaynaktır, nasıl çalıştığını{' '}
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold underline underline-offset-4"
+            >
+              GitHub'da
+            </a>{' '}
+            inceleyebilirsin.
           </p>
         </div>
       </main>

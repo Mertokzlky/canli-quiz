@@ -10,6 +10,7 @@ const quiz: GameQuiz = {
       text: '2 + 2 kaçtır?',
       imageUrl: null,
       timeLimitSec: 20,
+      doublePoints: false,
       choices: [
         { id: 'q1a', text: '3', isCorrect: false },
         { id: 'q1b', text: '4', isCorrect: true },
@@ -20,6 +21,7 @@ const quiz: GameQuiz = {
       text: 'Gökyüzü ne renktir?',
       imageUrl: null,
       timeLimitSec: 10,
+      doublePoints: false,
       choices: [
         { id: 'q2a', text: 'Mavi', isCorrect: true },
         { id: 'q2b', text: 'Yeşil', isCorrect: false },
@@ -126,6 +128,30 @@ describe('soru akışı', () => {
       correctChoiceId: 'q1b',
       distribution: { q1a: 1, q1b: 1 },
     });
+  });
+
+  it('çift puanlı soruda puanı iki katına çıkarır ve bunu oyunculara gösterir', () => {
+    const doubled = new Game(
+      '654321',
+      {
+        ...quiz,
+        questions: [{ ...quiz.questions[0]!, doublePoints: true }],
+      },
+      'host-1',
+      () => {},
+    );
+    const ayse = doubled.addPlayer('Ayşe').playerId;
+    doubled.start();
+    expect(doubled.playerView(ayse)!.question).toMatchObject({ doublePoints: true });
+    expect(doubled.hostView().question).toMatchObject({ doublePoints: true });
+
+    vi.advanceTimersByTime(5_000);
+    doubled.answer(ayse, 'q1b');
+    expect(doubled.playerView(ayse)!.result).toMatchObject({
+      pointsEarned: 1500,
+      totalScore: 1500,
+    });
+    doubled.dispose();
   });
 
   it('süre dolunca kendiliğinden açıklar, cevap vermeyene 0 puan verir', () => {

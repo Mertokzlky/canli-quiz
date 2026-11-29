@@ -8,6 +8,7 @@ import { QuestionImage } from '../components/QuestionImage';
 import {
   CenteredMessage,
   CountdownBadge,
+  DoublePointsBadge,
   GameShell,
   Leaderboard,
   SoundToggle,
@@ -283,8 +284,9 @@ function QuestionScreen({
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="text-lg font-semibold text-brand-100">
+          <span className="flex flex-wrap items-center gap-3 text-lg font-semibold text-brand-100">
             Soru {question.index + 1} / {question.total}
+            {question.doublePoints && <DoublePointsBadge />}
           </span>
           <div
             className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15"

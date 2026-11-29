@@ -1,35 +1,65 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type User } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import {
+  changePasswordSchema,
+  deleteAccountSchema,
   loginSchema,
   registerSchema,
+  updateProfileSchema,
   type AuthResponse,
   type PublicUser,
 } from '@canli-quiz/shared';
 import { currentUserId, requireAuth } from '../auth/middleware';
 import { signToken } from '../auth/token';
 import { prisma } from '../db';
+import { createDemoUser } from '../demo';
 import { env } from '../env';
 import { HttpError } from '../errors';
 
 const BCRYPT_ROUNDS = 10;
+const isTest = env.NODE_ENV === 'test';
+
+const limiter = (limit: number, windowMs: number, message: string) =>
+  rateLimit({
+    windowMs,
+    limit: isTest ? 1000 : limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: message },
+  });
+
+const TOO_MANY = 'Çok fazla deneme yaptınız, lütfen biraz sonra tekrar deneyin';
 
 // Kaba kuvvet denemelerine karşı: IP başına 15 dakikada 20 deneme.
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: env.NODE_ENV === 'test' ? 1000 : 20,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: { error: 'Çok fazla deneme yaptınız, lütfen biraz sonra tekrar deneyin' },
-});
+const authLimiter = limiter(20, 15 * 60 * 1000, TOO_MANY);
+// Şifre değiştirme ve hesap silme mevcut şifreyi sorar; ayrı sayılır ki girişi etkilemesin.
+const accountLimiter = limiter(10, 15 * 60 * 1000, TOO_MANY);
+// Her demo hesabı veritabanına quiz kopyaları yazar; bir IP saatte en fazla 10 tane açabilir.
+const demoLimiter = limiter(
+  10,
+  60 * 60 * 1000,
+  'Kısa sürede çok fazla demo hesabı açıldı, lütfen biraz sonra tekrar deneyin',
+);
 
-const toPublicUser = (u: { id: string; email: string; displayName: string }): PublicUser => ({
+const toPublicUser = (u: User): PublicUser => ({
   id: u.id,
   email: u.email,
   displayName: u.displayName,
+  isDemo: u.isDemo,
 });
+
+const authResponse = (user: User): AuthResponse => ({
+  token: signToken(user),
+  user: toPublicUser(user),
+});
+
+async function findCurrentUser(req: { userId?: string }) {
+  const user = await prisma.user.findUnique({ where: { id: currentUserId(req) } });
+  if (!user) throw new HttpError(401, 'Oturum geçersiz, lütfen tekrar giriş yapın');
+  return user;
+}
 
 export const authRouter = Router();
 
@@ -53,8 +83,7 @@ authRouter.post('/register', authLimiter, async (req, res) => {
     throw error;
   }
 
-  const body: AuthResponse = { token: signToken(user.id), user: toPublicUser(user) };
-  res.status(201).json(body);
+  res.status(201).json(authResponse(user));
 });
 
 authRouter.post('/login', authLimiter, async (req, res) => {
@@ -65,12 +94,65 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   const valid = user && (await bcrypt.compare(input.password, user.passwordHash));
   if (!user || !valid) throw new HttpError(401, 'E-posta veya şifre hatalı');
 
-  const body: AuthResponse = { token: signToken(user.id), user: toPublicUser(user) };
-  res.json(body);
+  res.json(authResponse(user));
+});
+
+/** Kayıt olmadan denemek için geçici, hazır quizleri olan bir hesap açar. */
+authRouter.post('/demo', demoLimiter, async (_req, res) => {
+  const user = await createDemoUser();
+  res.status(201).json(authResponse(user));
 });
 
 authRouter.get('/me', requireAuth, async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: currentUserId(req) } });
-  if (!user) throw new HttpError(401, 'Oturum geçersiz, lütfen tekrar giriş yapın');
+  res.json(toPublicUser(await findCurrentUser(req)));
+});
+
+/** Görünen adı değiştirir. */
+authRouter.patch('/me', requireAuth, async (req, res) => {
+  const input = updateProfileSchema.parse(req.body);
+  const user = await prisma.user.update({
+    where: { id: currentUserId(req) },
+    data: { displayName: input.displayName },
+  });
   res.json(toPublicUser(user));
+});
+
+/**
+ * Şifreyi değiştirir. Token sürümü artar: diğer cihazlardaki oturumlar kapanır, bu cihaz yeni
+ * token'la devam eder. Yanlış mevcut şifre 401 değil 400 döner; 401 istemcide oturumu kapatır.
+ */
+authRouter.post('/password', accountLimiter, requireAuth, async (req, res) => {
+  const input = changePasswordSchema.parse(req.body);
+  const user = await findCurrentUser(req);
+  if (user.isDemo) throw new HttpError(403, 'Demo hesabının şifresi değiştirilemez');
+
+  if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
+    throw new HttpError(400, 'Mevcut şifre hatalı', { currentPassword: 'Mevcut şifre hatalı' });
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash: await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS),
+      tokenVersion: { increment: 1 },
+    },
+  });
+  res.json(authResponse(updated));
+});
+
+/**
+ * Hesabı ve ona bağlı her şeyi (quizler, oyun geçmişi) kalıcı olarak siler. Şifresi olmayan demo
+ * hesapları dışında mevcut şifre istenir.
+ */
+authRouter.delete('/me', accountLimiter, requireAuth, async (req, res) => {
+  const input = deleteAccountSchema.parse(req.body ?? {});
+  const user = await findCurrentUser(req);
+
+  if (!user.isDemo) {
+    const valid = input.password && (await bcrypt.compare(input.password, user.passwordHash));
+    if (!valid) throw new HttpError(400, 'Şifre hatalı', { password: 'Şifre hatalı' });
+  }
+
+  await prisma.user.delete({ where: { id: user.id } });
+  res.status(204).end();
 });

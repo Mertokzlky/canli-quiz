@@ -16,9 +16,15 @@ model User {
   email        String        @unique
   passwordHash String
   displayName  String
+  /// Şifre değişince artar; eski token'lar geçersiz olur (diğer cihazlardaki oturumlar kapanır).
+  tokenVersion Int           @default(0)
+  /// "Demo olarak dene" ile açılan geçici hesap; 24 saat sonra silinir.
+  isDemo       Boolean       @default(false)
   createdAt    DateTime      @default(now())
   quizzes      Quiz[]
   hostedGames  GameSession[]
+
+  @@index([isDemo, createdAt])
 }
 
 model Quiz {
@@ -48,6 +54,8 @@ model Question {
   text         String
   imageUrl     String?
   timeLimitSec Int      @default(20)
+  /// Bu soruda kazanılan puan iki katına çıkar.
+  doublePoints Boolean  @default(false)
   choices      Choice[]
 
   @@unique([quizId, order])

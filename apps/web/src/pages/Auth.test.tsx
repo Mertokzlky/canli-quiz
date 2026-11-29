@@ -61,10 +61,10 @@ describe('kayıt ve giriş', () => {
 
   it('oturum kullanım sırasında biterse giriş sayfasında bilgi verir', () => {
     renderAuth('/giris');
-    expect(screen.queryByText(/Oturumunun süresi doldu/)).toBeNull();
+    expect(screen.queryByText(/Oturumun sona erdi/)).toBeNull();
     act(() => {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     });
-    expect(screen.getByText(/Oturumunun süresi doldu/)).toBeTruthy();
+    expect(screen.getByText(/Oturumun sona erdi/)).toBeTruthy();
   });
 });

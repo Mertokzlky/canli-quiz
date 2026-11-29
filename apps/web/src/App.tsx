@@ -34,6 +34,7 @@ const QuizEditorPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import('./pages/NotFound').then((m) => ({ default: m.NotFoundPage })),
 );
+const AccountPage = lazy(() => import('./pages/Account').then((m) => ({ default: m.AccountPage })));
 const PrivacyPage = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.PrivacyPage })));
 
 export function App() {
@@ -66,6 +67,7 @@ function AppRoutes() {
             <Route path="/quiz/:id/duzenle" element={<QuizEditorPage />} />
             <Route path="/gecmis" element={<GameHistoryPage />} />
             <Route path="/gecmis/:id" element={<GameHistoryDetailPage />} />
+            <Route path="/hesap" element={<AccountPage />} />
           </Route>
           <Route element={<RequireAuth />}>
             <Route path="/sunucu/:quizId" element={<HostGamePage />} />

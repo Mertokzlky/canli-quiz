@@ -2,6 +2,8 @@ import type {
   ApiError,
   AuthResponse,
   BankCategory,
+  ChangePasswordInput,
+  DeleteAccountInput,
   GameHistoryDetail,
   GameHistorySummary,
   GameStats,
@@ -12,6 +14,7 @@ import type {
   QuizInput,
   QuizSummary,
   RegisterInput,
+  UpdateProfileInput,
 } from '@canli-quiz/shared';
 import { setServerWaking } from './serverStatus';
 
@@ -160,6 +163,11 @@ export const api = {
   register: (input: RegisterInput) => request<AuthResponse>('POST', '/api/auth/register', input),
   login: (input: LoginInput) => request<AuthResponse>('POST', '/api/auth/login', input),
   me: () => request<PublicUser>('GET', '/api/auth/me'),
+  demo: () => request<AuthResponse>('POST', '/api/auth/demo'),
+  updateProfile: (input: UpdateProfileInput) => request<PublicUser>('PATCH', '/api/auth/me', input),
+  changePassword: (input: ChangePasswordInput) =>
+    request<AuthResponse>('POST', '/api/auth/password', input),
+  deleteAccount: (input: DeleteAccountInput) => request<void>('DELETE', '/api/auth/me', input),
 
   myQuizzes: () => request<QuizSummary[]>('GET', '/api/quizzes'),
   publicQuizzes: () => request<QuizSummary[]>('GET', '/api/quizzes/public'),

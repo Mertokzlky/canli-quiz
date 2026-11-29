@@ -36,6 +36,7 @@ interface QuestionDraft {
   text: string;
   imageUrl: string;
   timeLimitSec: number;
+  doublePoints: boolean;
   choices: ChoiceDraft[];
 }
 interface QuizDraft {
@@ -52,7 +53,18 @@ const emptyQuestion = (): QuestionDraft => ({
   text: '',
   imageUrl: '',
   timeLimitSec: 20,
+  doublePoints: false,
   choices: Array.from({ length: 4 }, (_, i) => ({ key: newKey(), text: '', isCorrect: i === 0 })),
+});
+
+/** "Doğru" ve "Yanlış" şıklarıyla hazır gelen soru; doğru cevap sonradan değiştirilebilir. */
+const trueFalseQuestion = (): QuestionDraft => ({
+  ...emptyQuestion(),
+  timeLimitSec: 10,
+  choices: [
+    { key: newKey(), text: 'Doğru', isCorrect: true },
+    { key: newKey(), text: 'Yanlış', isCorrect: false },
+  ],
 });
 
 const emptyDraft = (): QuizDraft => ({
@@ -71,6 +83,7 @@ const fromDetail = (quiz: QuizDetail): QuizDraft => ({
     text: q.text,
     imageUrl: q.imageUrl ?? '',
     timeLimitSec: q.timeLimitSec,
+    doublePoints: q.doublePoints,
     choices: q.choices.map((c) => ({ key: newKey(), text: c.text, isCorrect: !!c.isCorrect })),
   })),
 });
@@ -84,6 +97,7 @@ const toInput = (draft: QuizDraft) => ({
     // Boş bırakılan görsel alanı "görsel yok" demektir.
     imageUrl: q.imageUrl.trim() || null,
     timeLimitSec: q.timeLimitSec,
+    doublePoints: q.doublePoints,
     choices: q.choices.map((c) => ({ text: c.text, isCorrect: c.isCorrect })),
   })),
 });
@@ -233,6 +247,11 @@ export function QuizEditorPage() {
                     {qi + 1}
                   </span>
                   Soru {qi + 1}
+                  {q.doublePoints && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 ring-1 ring-amber-200">
+                      ×2 puan
+                    </span>
+                  )}
                 </h2>
                 <div className="flex items-center gap-1">
                   <Button
@@ -282,24 +301,47 @@ export function QuizEditorPage() {
                 error={fields[`${prefix}.imageUrl`]}
               />
 
-              <fieldset className="flex flex-wrap items-center gap-2">
-                <legend className="mb-1.5 text-sm font-semibold text-slate-700">Süre</legend>
-                {QUESTION_TIME_LIMITS.map((sec) => (
-                  <label
-                    key={sec}
-                    className={`cursor-pointer rounded-xl px-3 py-1.5 text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500 ${q.timeLimitSec === sec ? 'bg-brand-gradient text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+              <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+                <fieldset className="flex flex-wrap items-center gap-2">
+                  <legend className="mb-1.5 text-sm font-semibold text-slate-700">Süre</legend>
+                  {QUESTION_TIME_LIMITS.map((sec) => (
+                    <label
+                      key={sec}
+                      className={`cursor-pointer rounded-xl px-3 py-1.5 text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500 ${q.timeLimitSec === sec ? 'bg-brand-gradient text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+                    >
+                      <input
+                        type="radio"
+                        className="sr-only"
+                        name={`${q.key}-time`}
+                        checked={q.timeLimitSec === sec}
+                        onChange={() =>
+                          updateQuestion(qi, (old) => ({ ...old, timeLimitSec: sec }))
+                        }
+                      />
+                      {sec} sn
+                    </label>
+                  ))}
+                </fieldset>
+                <label
+                  className={`flex cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500 ${q.doublePoints ? 'bg-amber-400 text-amber-950 shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={q.doublePoints}
+                    onChange={(e) =>
+                      updateQuestion(qi, (old) => ({ ...old, doublePoints: e.target.checked }))
+                    }
+                  />
+                  <span aria-hidden>⚡</span>
+                  Çift puan
+                  <span
+                    className={q.doublePoints ? 'text-amber-900' : 'font-normal text-slate-400'}
                   >
-                    <input
-                      type="radio"
-                      className="sr-only"
-                      name={`${q.key}-time`}
-                      checked={q.timeLimitSec === sec}
-                      onChange={() => updateQuestion(qi, (old) => ({ ...old, timeLimitSec: sec }))}
-                    />
-                    {sec} sn
-                  </label>
-                ))}
-              </fieldset>
+                    (×2)
+                  </span>
+                </label>
+              </div>
 
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1.5 text-sm font-semibold text-slate-700">
@@ -385,13 +427,24 @@ export function QuizEditorPage() {
       </ol>
 
       {draft.questions.length < MAX_QUESTIONS_PER_QUIZ && (
-        <Button
-          variant="dashed"
-          size="lg"
-          onClick={() => update((d) => ({ ...d, questions: [...d.questions, emptyQuestion()] }))}
-        >
-          + Soru ekle
-        </Button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Button
+            variant="dashed"
+            size="lg"
+            onClick={() => update((d) => ({ ...d, questions: [...d.questions, emptyQuestion()] }))}
+          >
+            + Soru ekle
+          </Button>
+          <Button
+            variant="dashed"
+            size="lg"
+            onClick={() =>
+              update((d) => ({ ...d, questions: [...d.questions, trueFalseQuestion()] }))
+            }
+          >
+            + Doğru/Yanlış sorusu
+          </Button>
+        </div>
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/70 bg-white/85 shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.15)] backdrop-blur-lg">

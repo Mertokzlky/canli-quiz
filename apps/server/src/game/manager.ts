@@ -338,6 +338,7 @@ export class GameManager {
         text: q.text,
         imageUrl: q.imageUrl,
         timeLimitSec: q.timeLimitSec,
+        doublePoints: q.doublePoints,
         choices: q.choices.map((c) => ({ id: c.id, text: c.text, isCorrect: c.isCorrect })),
       })),
     };
@@ -439,6 +440,12 @@ export class GameManager {
     // Hiç başlamamış ya da kimsenin oynamadığı oyunlar geçmişe yazılmaz.
     if (!game.startedAt || results.length === 0) return;
     try {
+      // Sunucu oyun sırasında hesabını silmiş olabilir; geçmişi kaydedilecek bir hesap kalmaz.
+      const hostExists = await prisma.user.findUnique({
+        where: { id: game.hostUserId },
+        select: { id: true },
+      });
+      if (!hostExists) return;
       // Quiz oyun sırasında silinmiş olabilir; o durumda geçmiş yine kaydedilir ama bağlantısız.
       const quizStillExists = await prisma.quiz.findUnique({
         where: { id: game.quiz.id },

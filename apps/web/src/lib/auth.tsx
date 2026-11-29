@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  startTransition,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { useNavigate } from 'react-router';
 import type { ReactNode } from 'react';
 import type { AuthResponse, LoginInput, PublicUser, RegisterInput } from '@canli-quiz/shared';
 import { api, ApiRequestError, SESSION_EXPIRED_EVENT, tokenStore } from './api';
@@ -12,6 +21,12 @@ interface AuthState {
   sessionExpired: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
+  /** Kayıt olmadan, hazır quizleri olan geçici bir demo hesabıyla giriş yapar. */
+  startDemo: () => Promise<void>;
+  /** Şifre değişince gelen yeni token'la oturumu sürdürür. */
+  replaceSession: (res: AuthResponse) => void;
+  /** Profil güncellenince ekrandaki kullanıcı bilgisini yeniler. */
+  setCurrentUser: (user: PublicUser) => void;
   logout: () => void;
 }
 
@@ -60,6 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionExpired,
       login: async (input) => handleAuth(await api.login(input)),
       register: async (input) => handleAuth(await api.register(input)),
+      startDemo: async () => handleAuth(await api.demo()),
+      replaceSession: handleAuth,
+      setCurrentUser: setUser,
       logout: () => {
         tokenStore.set(null);
         resetSocketAuth();
@@ -70,6 +88,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/**
+ * Çıkış yapıp verilen sayfaya gider. Yönlendirme ve çıkış aynı geçişte işlenir: router
+ * yönlendirmeyi düşük öncelikle işlediği için çıkış önce uygulanırsa, açık olan korumalı sayfa
+ * kullanıcıyı araya girip giriş ekranına atardı.
+ */
+export function useSignOut() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  return useCallback(
+    (to = '/') => {
+      startTransition(() => {
+        void navigate(to, { replace: true });
+        logout();
+      });
+    },
+    [logout, navigate],
+  );
 }
 
 export function useAuth(): AuthState {

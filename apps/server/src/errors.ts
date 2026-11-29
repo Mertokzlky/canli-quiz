@@ -7,6 +7,8 @@ export class HttpError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** Formda ilgili alanın altında gösterilecek hatalar (ör. { currentPassword: '...' }). */
+    public readonly fields?: Record<string, string>,
   ) {
     super(message);
   }
@@ -35,7 +37,10 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message } satisfies ApiError);
+    const body: ApiError = err.fields
+      ? { error: err.message, fields: err.fields }
+      : { error: err.message };
+    res.status(err.status).json(body);
     return;
   }
 

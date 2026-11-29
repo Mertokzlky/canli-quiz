@@ -130,3 +130,14 @@ export function SoundToggle() {
     </button>
   );
 }
+
+/** Çift puanlı sorularda soru sayacının yanında görünen rozet. */
+export function DoublePointsBadge({ className = '' }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 text-sm font-extrabold text-amber-950 shadow-sm ${className}`}
+    >
+      <span aria-hidden>⚡</span>×2 puan
+    </span>
+  );
+}

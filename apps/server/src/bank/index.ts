@@ -115,6 +115,7 @@ export function buildQuickQuiz(options: QuickQuizOptions): QuizInputParsed {
       text: x.text,
       imageUrl: null,
       timeLimitSec: TIME_LIMITS[x.difficulty],
+      doublePoints: false,
       choices: shuffle([
         { text: x.correct, isCorrect: true },
         ...x.wrong.map((text) => ({ text, isCorrect: false })),

@@ -36,12 +36,14 @@ const toSummary = (q: SummaryRow, userId?: string): QuizSummary => ({
   updatedAt: q.updatedAt.toISOString(),
 });
 
-const detailInclude = {
+export const detailInclude = {
   questions: {
     orderBy: { order: 'asc' },
     include: { choices: { orderBy: { order: 'asc' } } },
   },
 } satisfies Prisma.QuizInclude;
+
+export type QuizWithQuestions = Prisma.QuizGetPayload<{ include: typeof detailInclude }>;
 
 /** Soruları ve şıkları, sıralarıyla birlikte iç içe oluşturma verisine çevirir. */
 const questionsCreateData = (input: QuizInputParsed) => ({
@@ -50,6 +52,7 @@ const questionsCreateData = (input: QuizInputParsed) => ({
     text: q.text,
     imageUrl: q.imageUrl ?? null,
     timeLimitSec: q.timeLimitSec,
+    doublePoints: q.doublePoints,
     choices: {
       create: q.choices.map((c, ci) => ({ order: ci, text: c.text, isCorrect: c.isCorrect })),
     },
@@ -117,6 +120,7 @@ quizzesRouter.get('/:id', optionalAuth, async (req, res) => {
       text: q.text,
       imageUrl: q.imageUrl,
       timeLimitSec: q.timeLimitSec,
+      doublePoints: q.doublePoints,
       // Doğru cevaplar sadece sahibine gider.
       choices: q.choices.map((c) =>
         isOwner ? { id: c.id, text: c.text, isCorrect: c.isCorrect } : { id: c.id, text: c.text },
@@ -167,6 +171,20 @@ quizzesRouter.delete('/:id', requireAuth, async (req, res) => {
   res.status(204).end();
 });
 
+/** Bir quizin sorularını ve şıklarını, sıralarıyla birlikte başka bir quize kopyalama verisi. */
+export const copyQuestionsData = (source: QuizWithQuestions) => ({
+  create: source.questions.map((q) => ({
+    order: q.order,
+    text: q.text,
+    imageUrl: q.imageUrl,
+    timeLimitSec: q.timeLimitSec,
+    doublePoints: q.doublePoints,
+    choices: {
+      create: q.choices.map((c) => ({ order: c.order, text: c.text, isCorrect: c.isCorrect })),
+    },
+  })),
+});
+
 /** Okunabilen bir quizi (ör. herkese açık demo) kullanıcının hesabına gizli kopya olarak ekler. */
 quizzesRouter.post('/:id/copy', requireAuth, async (req, res) => {
   const userId = currentUserId(req);
@@ -178,21 +196,7 @@ quizzesRouter.post('/:id/copy', requireAuth, async (req, res) => {
       description: source.description,
       isPublic: false,
       ownerId: userId,
-      questions: {
-        create: source.questions.map((q) => ({
-          order: q.order,
-          text: q.text,
-          imageUrl: q.imageUrl,
-          timeLimitSec: q.timeLimitSec,
-          choices: {
-            create: q.choices.map((c) => ({
-              order: c.order,
-              text: c.text,
-              isCorrect: c.isCorrect,
-            })),
-          },
-        })),
-      },
+      questions: copyQuestionsData(source),
     },
     select: { id: true },
   });

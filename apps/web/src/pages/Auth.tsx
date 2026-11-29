@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { loginSchema, registerSchema } from '@canli-quiz/shared';
+import { DemoButton } from '../components/DemoButton';
 import { StageDecor } from '../components/StageDecor';
 import { Logo } from '../components/Logo';
 import { Alert, Button, TextField } from '../components/ui';
@@ -106,7 +107,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 role="status"
                 className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800"
               >
-                Oturumunun süresi doldu, lütfen tekrar giriş yap.
+                Oturumun sona erdi, lütfen tekrar giriş yap.
               </p>
             )}
             {error && <Alert>{error}</Alert>}
@@ -167,6 +168,15 @@ export function AuthPage({ mode }: { mode: Mode }) {
               </p>
             )}
           </form>
+
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-3 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              <span className="h-px flex-1 bg-slate-200" />
+              ya da
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+            <DemoButton />
+          </div>
         </div>
       </main>
     </div>

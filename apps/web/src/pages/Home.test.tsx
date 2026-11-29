@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { api, tokenStore } from '../lib/api';
 import { AuthProvider } from '../lib/auth';
 import { HomePage } from './Home';
 
@@ -17,6 +18,7 @@ function renderHome() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/oyun/:pin" element={<GamePlaceholder />} />
+          <Route path="/panel" element={<p>Panel</p>} />
         </Routes>
       </MemoryRouter>
     </AuthProvider>,
@@ -47,5 +49,18 @@ describe('ana sayfa', () => {
     renderHome();
     expect(screen.getByRole('link', { name: 'Giriş yap' }).getAttribute('href')).toBe('/giris');
     expect(screen.getByRole('link', { name: 'Kayıt ol' }).getAttribute('href')).toBe('/kayit');
+  });
+
+  it('"Kayıt olmadan dene" demo hesabı açıp panele götürür', async () => {
+    const demo = vi.spyOn(api, 'demo').mockResolvedValue({
+      token: 'demo-token',
+      user: { id: 'd1', email: 'misafir@ornek', displayName: 'Misafir', isDemo: true },
+    });
+    const user = userEvent.setup();
+    renderHome();
+    await user.click(screen.getByRole('button', { name: /Kayıt olmadan dene/ }));
+    expect(demo).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Panel')).toBeTruthy();
+    expect(tokenStore.get()).toBe('demo-token');
   });
 });

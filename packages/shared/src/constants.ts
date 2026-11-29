@@ -22,3 +22,6 @@ export const MAX_BASE_POINTS = 1000;
 /** Üst üste her doğru cevap için eklenen bonus ve bonusun üst sınırı. */
 export const STREAK_BONUS_STEP = 100;
 export const STREAK_BONUS_MAX = 500;
+
+/** "Demo olarak dene" ile açılan geçici hesaplar bu kadar saat sonra silinir. */
+export const DEMO_ACCOUNT_TTL_HOURS = 24;

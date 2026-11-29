@@ -8,24 +8,28 @@ import { cleanName, MAX_PASSWORD_BYTES, utf8Length } from './text';
 export const MAX_QUESTIONS_PER_QUIZ = 50;
 export const MAX_IMAGE_URL_LENGTH = 500;
 
+const passwordSchema = z
+  .string()
+  .min(8, 'Şifre en az 8 karakter olmalı')
+  .refine((p) => utf8Length(p) <= MAX_PASSWORD_BYTES, {
+    message: 'Şifre çok uzun (en fazla 72 harf; ç, ğ, ı, ö, ş, ü gibi harfler 2 sayılır)',
+  });
+
+const displayNameSchema = z
+  .string()
+  .transform(cleanName)
+  .pipe(
+    z
+      .string()
+      .min(2, 'İsim en az 2 karakter olmalı')
+      .max(40, 'İsim en fazla 40 karakter olabilir')
+      .refine((name) => !containsProfanity(name), PROFANITY_MESSAGE),
+  );
+
 export const registerSchema = z.object({
   email: z.email('Geçerli bir e-posta girin').trim().toLowerCase(),
-  password: z
-    .string()
-    .min(8, 'Şifre en az 8 karakter olmalı')
-    .refine((p) => utf8Length(p) <= MAX_PASSWORD_BYTES, {
-      message: 'Şifre çok uzun (en fazla 72 harf; ç, ğ, ı, ö, ş, ü gibi harfler 2 sayılır)',
-    }),
-  displayName: z
-    .string()
-    .transform(cleanName)
-    .pipe(
-      z
-        .string()
-        .min(2, 'İsim en az 2 karakter olmalı')
-        .max(40, 'İsim en fazla 40 karakter olabilir')
-        .refine((name) => !containsProfanity(name), PROFANITY_MESSAGE),
-    ),
+  password: passwordSchema,
+  displayName: displayNameSchema,
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -34,6 +38,26 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Şifre gerekli'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// ---------- Hesap ayarları ----------
+
+export const updateProfileSchema = z.object({ displayName: displayNameSchema });
+export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Mevcut şifre gerekli'),
+    newPassword: passwordSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    message: 'Yeni şifre mevcut şifreyle aynı olamaz',
+    path: ['newPassword'],
+  });
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
+
+/** Hesap silinirken şifre istenir; şifresi olmayan demo hesaplarda boş gelir. */
+export const deleteAccountSchema = z.object({ password: z.string().optional() });
+export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
 
 export const choiceInputSchema = z.object({
   text: z.string().trim().min(1, 'Şık boş olamaz').max(80, 'Şık en fazla 80 karakter olabilir'),
@@ -58,6 +82,8 @@ export const questionInputSchema = z
       .refine((v) => (QUESTION_TIME_LIMITS as readonly number[]).includes(v), {
         message: `Süre ${QUESTION_TIME_LIMITS.join(', ')} saniyeden biri olmalı`,
       }),
+    // Eski istemciler bu alanı göndermez; o zaman normal puan.
+    doublePoints: z.boolean().default(false),
     choices: z
       .array(choiceInputSchema)
       .min(MIN_CHOICES, `En az ${MIN_CHOICES} şık olmalı`)

@@ -14,6 +14,7 @@ import { QuestionImage } from '../components/QuestionImage';
 import {
   CenteredMessage,
   CountdownBadge,
+  DoublePointsBadge,
   GameShell,
   Leaderboard,
   SoundToggle,
@@ -297,8 +298,9 @@ function AnswerScreen({ view }: { view: PlayerView }) {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-brand-100">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-brand-100">
           Soru {question.index + 1} / {question.total}
+          {question.doublePoints && <DoublePointsBadge className="text-xs" />}
         </p>
         {remaining !== null && (
           <CountdownBadge remainingMs={remaining} totalSec={question.timeLimitSec} />
