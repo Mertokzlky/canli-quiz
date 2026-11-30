@@ -3,6 +3,8 @@ import { z } from 'zod';
 /** .env.example'daki örnek anahtar; canlı ortamda kullanılırsa herkes token üretebilir. */
 const EXAMPLE_JWT_SECRET = 'bunu-degistirin-en-az-32-karakterlik-rastgele-bir-metin';
 const DEFAULT_CLIENT_ORIGIN = 'http://localhost:5173';
+/** Render'da istemci ile sunucu arasındaki güvenilir ara sunucu sayısı (aşağıdaki nota bakın). */
+export const RENDER_PROXY_HOPS = 3;
 
 const envSchema = z
   .object({
@@ -22,7 +24,10 @@ const envSchema = z
     JWT_SECRET: z.string().min(32, 'JWT_SECRET en az 32 karakter olmalı'),
     JWT_EXPIRES_IN: z.string().default('7d'),
     // Sunucunun önündeki güvenilir ara sunucu sayısı. Doğru ayarlanmazsa deneme sınırları kişi
-    // başına değil tüm site için tek bir IP'ye uygulanır. Render'da (RENDER=true) varsayılan 1.
+    // başına değil tüm site için ara sunucunun IP'sine uygulanır. Render'da (RENDER=true)
+    // varsayılan 3: istek Cloudflare ve Render'ın yük dengeleyicilerinden geçer, X-Forwarded-For'un
+    // en sağındaki iki adres ara sunuculara aittir (canlıda ölçülerek doğrulandı, 2026-11-30).
+    // Daha az olursa herkes aynı sınırı paylaşır, daha fazla olursa sınır sahte başlıkla aşılır.
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).optional(),
     RENDER: z.string().optional(),
   })
@@ -46,7 +51,7 @@ const envSchema = z
   .transform(({ RENDER, TRUST_PROXY, CLIENT_ORIGIN, ...rest }) => ({
     ...rest,
     CLIENT_ORIGIN: CLIENT_ORIGIN.length > 0 ? CLIENT_ORIGIN : [DEFAULT_CLIENT_ORIGIN],
-    TRUST_PROXY: TRUST_PROXY ?? (RENDER ? 1 : 0),
+    TRUST_PROXY: TRUST_PROXY ?? (RENDER ? RENDER_PROXY_HOPS : 0),
   }));
 
 export type Env = z.output<typeof envSchema>;

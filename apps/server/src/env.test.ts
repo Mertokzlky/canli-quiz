@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEnv } from './env';
+import { parseEnv, RENDER_PROXY_HOPS } from './env';
 
 const base = {
   DATABASE_URL: 'postgresql://localhost/test',
@@ -29,7 +29,8 @@ describe('ortam değişkenleri', () => {
   });
 
   it("Render'da ara sunucuya varsayılan olarak güvenir, elle verilen değer önceliklidir", () => {
-    expect(parseEnv({ ...base, RENDER: 'true' }).data?.TRUST_PROXY).toBe(1);
+    expect(RENDER_PROXY_HOPS).toBe(3);
+    expect(parseEnv({ ...base, RENDER: 'true' }).data?.TRUST_PROXY).toBe(RENDER_PROXY_HOPS);
     expect(parseEnv({ ...base, RENDER: 'true', TRUST_PROXY: '2' }).data?.TRUST_PROXY).toBe(2);
   });
 

@@ -13,6 +13,14 @@ describe('clientIp', () => {
     expect(clientIp('10.0.0.1', ['85.100.1.2'], 1)).toBe('85.100.1.2');
   });
 
+  it("Render'daki gibi üç ara sunucuda sağdan iki ara sunucu adresini atlayıp istemciyi bulur", () => {
+    // İstemcinin yazdığı sahte adres + Cloudflare'in eklediği gerçek IP + iki ara sunucu adresi.
+    const header = '6.6.6.6, 85.100.1.2, 172.68.1.1, 10.1.2.3';
+    expect(clientIp('10.0.0.9', header, 3)).toBe('85.100.1.2');
+    // Sayı eksik verilirse ara sunucunun adresi döner: herkes aynı sınırı paylaşırdı.
+    expect(clientIp('10.0.0.9', header, 1)).toBe('10.1.2.3');
+  });
+
   it('başlık yoksa veya kısa ise bağlanan adrese döner', () => {
     expect(clientIp('10.0.0.1', undefined, 1)).toBe('10.0.0.1');
     expect(clientIp('10.0.0.1', '85.100.1.2', 3)).toBe('85.100.1.2');

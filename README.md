@@ -218,7 +218,7 @@ olduğu için veriler sunucunun yanında tutulmaz.
    - Start Command: `npm start -w @canli-quiz/server`
    - Health Check Path: `/health`
    - Ortam değişkenleri: `NODE_ENV=production`, `DATABASE_URL` (Neon), `JWT_SECRET` (rastgele,
-     en az 32 karakter), `CLIENT_ORIGIN` (Vercel adresi). `TRUST_PROXY` Render'da kendiliğinden 1 olur.
+     en az 32 karakter), `CLIENT_ORIGIN` (Vercel adresi). `TRUST_PROXY` Render'da kendiliğinden 3 olur.
 3. **Vercel** → Add New Project, bu depo. Kök klasör deponun kökü kalır; ayarlar `vercel.json`'dan
    gelir. Ortam değişkeni: `VITE_SERVER_URL` (Render adresi).
 
@@ -269,8 +269,12 @@ Güvenlik notları:
 - Socket olaylarında kötüye kullanıma karşı sınırlar vardır: bağlantı başına olay sınırı, IP başına
   katılma ve hatalı PIN sınırı (6 haneli PIN'ler deneme yanılmayla taranamaz) ve aynı bağlantının
   aynı oyuna ikinci kez katılamaması.
-- Bir ara sunucunun arkasında (ör. Render) çalışırken `TRUST_PROXY=1` ayarlanır; böylece sınırlar
-  gerçek istemci IP'sine göre uygulanır. Ayarlanmazsa `X-Forwarded-For` başlığına güvenilmez.
+- Sınırlar gerçek istemci IP'sine göre uygulanır. Sunucunun önündeki güvenilir ara sunucu sayısı
+  `TRUST_PROXY` ile verilir; ayarlanmazsa `X-Forwarded-For` başlığına hiç güvenilmez. Render'da
+  istek Cloudflare ve Render'ın yük dengeleyicilerinden geçtiği için bu sayı 3'tür ve kendiliğinden
+  kullanılır. Bu sayı canlıda ölçülerek bulundu: 1 ve 2'de sunucu kullanıcı yerine ara sunucunun
+  IP'sini görüyor ve tüm kullanıcılar aynı sınırı paylaşıyordu. 3'te sınır kullanıcının gerçek
+  IP'sine bağlanıyor ve sahte `X-Forwarded-For` başlığıyla değiştirilemiyor.
 - Girdi doğrulama kuralları (`packages/shared/src/schemas.ts`) hem frontend'de hem backend'de
   aynı Zod şemasıyla çalışır.
 
