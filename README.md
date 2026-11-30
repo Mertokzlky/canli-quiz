@@ -74,6 +74,12 @@ sonuçları quiz silinse de kalır.
 - **Çift puanlı soru:** editörde işaretlenen soruda kazanılan puan (seri bonusu dahil) iki katına
   çıkar; soru açıldığında hem sunucu ekranında hem oyuncu telefonunda "×2 puan" rozeti görünür.
 
+- **Avatar seçimi:** oyuncu katılırken 32 emoji ve 10 renk arasından kendi avatarını seçer; avatar
+  lobide, sıralamada, podyumda ve kendi ekranında adının yanında görünür. Sunucu sadece bu
+  listedeki değerleri kabul eder, böylece herkesin ekranına keyfi içerik yazılamaz. Son seçim
+  tarayıcıda hatırlanır.
+- **Projeksiyon lobisi:** sunucu ekranındaki lobi uzaktan okunabilecek şekilde büyük QR kod ve
+  rakam rakam PIN gösterir; katılan oyuncular avatarlarıyla canlı olarak belirir.
 - **QR kod ile katılım:** lobide gösterilen QR kod oyuncuyu doğrudan takma ad ekranına götürür.
   Kod tarayıcıda üretilir; bağlantı hiçbir dış servise gönderilmez.
 - **Küfür filtresi:** açık küfür içeren takma adlar ve görünen adlar baştan reddedilir.

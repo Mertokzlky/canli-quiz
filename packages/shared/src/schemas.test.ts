@@ -118,3 +118,19 @@ describe('herkese açık quiz içeriği', () => {
     ).toEqual([]);
   });
 });
+
+describe('avatar', () => {
+  it('sadece listedeki emoji ve renkleri kabul eder', async () => {
+    const { avatarSchema, AVATAR_EMOJIS, AVATAR_COLORS, randomAvatar } = await import('./avatars');
+    expect(avatarSchema.safeParse({ emoji: '🐼', color: 'emerald' }).success).toBe(true);
+    expect(avatarSchema.safeParse({ emoji: '💩', color: 'emerald' }).success).toBe(false);
+    expect(avatarSchema.safeParse({ emoji: '🐼', color: '#ff0000' }).success).toBe(false);
+    // Rastgele öneri her zaman geçerli bir avatar üretir.
+    for (const r of [0, 0.5, 0.999]) {
+      const a = randomAvatar(() => r);
+      expect(AVATAR_EMOJIS).toContain(a.emoji);
+      expect(AVATAR_COLORS).toContain(a.color);
+    }
+    expect(new Set(AVATAR_EMOJIS).size).toBe(AVATAR_EMOJIS.length);
+  });
+});

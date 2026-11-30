@@ -3,10 +3,12 @@ import {
   calculateScore,
   cleanName,
   containsProfanity,
+  DEFAULT_AVATAR,
   MAX_PLAYERS_PER_GAME,
   NICKNAME_MAX_LENGTH,
   NICKNAME_MIN_LENGTH,
   PROFANITY_MESSAGE,
+  type Avatar,
   type GamePhase,
   type HostView,
   type LeaderboardEntry,
@@ -39,6 +41,7 @@ export class GameError extends Error {}
 interface Player {
   id: string;
   nickname: string;
+  avatar: Avatar;
   reconnectToken: string;
   connected: boolean;
   score: number;
@@ -111,7 +114,10 @@ export class Game {
 
   // ---------- Oyuncular ----------
 
-  addPlayer(rawNickname: string): { playerId: string; reconnectToken: string } {
+  addPlayer(
+    rawNickname: string,
+    avatar: Avatar = DEFAULT_AVATAR,
+  ): { playerId: string; reconnectToken: string } {
     if (this._phase !== 'LOBBY') throw new GameError('Oyun başladı, artık katılınamaz');
     if (this.players.size >= MAX_PLAYERS_PER_GAME) throw new GameError('Oyun dolu');
 
@@ -129,6 +135,7 @@ export class Game {
     const player: Player = {
       id: randomUUID(),
       nickname,
+      avatar: { emoji: avatar.emoji, color: avatar.color },
       reconnectToken: randomBytes(24).toString('base64url'),
       connected: true,
       score: 0,
@@ -235,11 +242,13 @@ export class Game {
     return {
       pin: this.pin,
       quizTitle: this.quiz.title,
+      questionCount: this.quiz.questions.length,
       phase: this._phase,
       serverNow: Date.now(),
       players: [...this.players.values()].map((p) => ({
         id: p.id,
         nickname: p.nickname,
+        avatar: p.avatar,
         connected: p.connected,
       })),
       question: this.publicQuestion(),
@@ -264,6 +273,7 @@ export class Game {
       me: {
         id: player.id,
         nickname: player.nickname,
+        avatar: player.avatar,
         score: player.score,
         rank: this._phase === 'LOBBY' ? null : (this.ranked().rankById.get(player.id) ?? null),
       },
@@ -310,7 +320,13 @@ export class Game {
     sorted.forEach((p, i) => {
       if (p.score !== previousScore) rank = i + 1;
       previousScore = p.score;
-      entries.push({ playerId: p.id, nickname: p.nickname, score: p.score, rank });
+      entries.push({
+        playerId: p.id,
+        nickname: p.nickname,
+        avatar: p.avatar,
+        score: p.score,
+        rank,
+      });
       rankById.set(p.id, rank);
     });
     this.board = { entries, rankById };

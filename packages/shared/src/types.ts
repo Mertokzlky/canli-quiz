@@ -1,3 +1,5 @@
+import type { Avatar } from './avatars';
+
 /**
  * Oyun akışı bir durum makinesidir:
  * LOBBY → QUESTION → REVEAL → LEADERBOARD → QUESTION → ... → REVEAL (son soru) → ENDED
@@ -7,6 +9,7 @@ export type GamePhase = 'LOBBY' | 'QUESTION' | 'REVEAL' | 'LEADERBOARD' | 'ENDED
 export interface PlayerSummary {
   id: string;
   nickname: string;
+  avatar: Avatar;
   connected: boolean;
 }
 
@@ -41,6 +44,7 @@ export interface PlayerAnswerResult {
 export interface LeaderboardEntry {
   playerId: string;
   nickname: string;
+  avatar: Avatar;
   score: number;
   /** Eşit puanlı oyuncular aynı sırayı paylaşır (1, 2, 2, 4). */
   rank: number;
@@ -53,6 +57,8 @@ export interface LeaderboardEntry {
 export interface HostView {
   pin: string;
   quizTitle: string;
+  /** Quizdeki toplam soru sayısı (lobide gösterilir). */
+  questionCount: number;
   phase: GamePhase;
   /** Mesajın gönderildiği an, sunucu saatiyle. İstemci saat farkını bununla hesaplar. */
   serverNow: number;
@@ -70,7 +76,7 @@ export interface PlayerView {
   quizTitle: string;
   phase: GamePhase;
   serverNow: number;
-  me: { id: string; nickname: string; score: number; rank: number | null };
+  me: { id: string; nickname: string; avatar: Avatar; score: number; rank: number | null };
   playerCount: number;
   question: PublicQuestion | null;
   /** Bu soruda verdiği cevap (vermediyse null). */

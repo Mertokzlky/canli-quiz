@@ -56,6 +56,14 @@ describe('lobi', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('oyuncunun seçtiği avatarı lobide, kendi ekranında ve sıralamada taşır', () => {
+    const id = game.addPlayer('Ayşe', { emoji: '🦄', color: 'fuchsia' }).playerId;
+    const avatar = { emoji: '🦄', color: 'fuchsia' };
+    expect(game.hostView().players[0]!.avatar).toEqual(avatar);
+    expect(game.playerView(id)!.me.avatar).toEqual(avatar);
+    expect(game.leaderboard()[0]!.avatar).toEqual(avatar);
+  });
+
   it('aynı takma adı büyük/küçük harf ve boşluk farkıyla da reddeder', () => {
     join('Işık');
     expect(() => join('  ışık ')).toThrow('Bu takma ad alınmış');

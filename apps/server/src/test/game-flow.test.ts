@@ -188,6 +188,7 @@ describe('canlı oyun akışı', () => {
       {
         pin,
         nickname: 'Ayşe',
+        avatar: { emoji: '🐼', color: 'emerald' },
       },
     );
     expect(joinedAyse.ok).toBe(true);
@@ -195,7 +196,23 @@ describe('canlı oyun akışı', () => {
 
     let mehmet = await client();
     await emit(mehmet, 'player:join', { pin, nickname: 'Mehmet' });
-    expect((await lobbyWithBoth).phase).toBe('LOBBY');
+    const lobby = await lobbyWithBoth;
+    expect(lobby.phase).toBe('LOBBY');
+    // Seçilen avatar sunucu ekranına gider; seçmeyen (eski istemci) varsayılanı alır.
+    expect(lobby.players.map((p) => [p.nickname, p.avatar])).toEqual([
+      ['Ayşe', { emoji: '🐼', color: 'emerald' }],
+      ['Mehmet', { emoji: '🦊', color: 'violet' }],
+    ]);
+
+    // Listede olmayan avatar reddedilir: herkesin ekranına keyfi içerik yazılamaz.
+    const sneaky = await client();
+    expect(
+      await emit(sneaky, 'player:join', {
+        pin,
+        nickname: 'Sinsi',
+        avatar: { emoji: 'KÜFÜR', color: 'red; background:url(x)' },
+      }),
+    ).toMatchObject({ ok: false });
 
     // Oyuncu oyunu başlatamaz
     expect(await emit(ayse, 'host:start', { pin })).toMatchObject({ ok: false });

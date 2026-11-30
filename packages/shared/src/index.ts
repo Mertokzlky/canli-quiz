@@ -1,4 +1,5 @@
 export * from './api';
+export * from './avatars';
 export * from './constants';
 export * from './profanity';
 export * from './events';

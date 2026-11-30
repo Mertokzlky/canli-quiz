@@ -9,6 +9,13 @@ import {
   type GameClosedReason,
   type PlayerView,
 } from '@canli-quiz/shared';
+import { Avatar } from '../components/Avatar';
+import {
+  AvatarPicker,
+  AvatarPreview,
+  initialAvatar,
+  rememberAvatar,
+} from '../components/AvatarPicker';
 import { ChoiceShape } from '../components/ChoiceShape';
 import { QuestionImage } from '../components/QuestionImage';
 import {
@@ -20,7 +27,6 @@ import {
   SoundToggle,
   stageButtonClass,
 } from '../components/game';
-import { LogoMark } from '../components/Logo';
 import { choiceStyle, sessionValue, syncServerClock, useCountdown } from '../lib/game';
 import { sound, vibrate } from '../lib/sound';
 import { request, socket } from '../lib/socket';
@@ -112,9 +118,7 @@ export function PlayerGamePage() {
     <GameShell>
       <header className="mb-6 flex items-center justify-between gap-3 text-sm">
         <span className="flex min-w-0 items-center gap-2 rounded-xl bg-white/10 py-1 pr-3 pl-1 ring-1 ring-white/15">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/15 font-bold">
-            {view.me.nickname.charAt(0).toLocaleUpperCase('tr-TR')}
-          </span>
+          <Avatar avatar={view.me.avatar} size="xs" className="ring-0" />
           <span className="truncate font-semibold">{view.me.nickname}</span>
         </span>
         <div className="flex items-center gap-2">
@@ -131,6 +135,7 @@ export function PlayerGamePage() {
 
 function NicknameForm({ pin, onJoined }: { pin: string; onJoined: () => void }) {
   const [nickname, setNickname] = useState('');
+  const [avatar, setAvatar] = useState(initialAvatar);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -149,12 +154,13 @@ function NicknameForm({ pin, onJoined }: { pin: string; onJoined: () => void }) 
     setBusy(true);
     sound.unlock();
     if (!socket.connected) socket.connect();
-    const res = await request('player:join', { pin, nickname: name });
+    const res = await request('player:join', { pin, nickname: name, avatar });
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
       return;
     }
+    rememberAvatar(avatar);
     sessionValue.set(playerKey(pin), res.data.reconnectToken);
     onJoined();
   }
@@ -163,10 +169,10 @@ function NicknameForm({ pin, onJoined }: { pin: string; onJoined: () => void }) 
     <GameShell>
       <form
         onSubmit={onSubmit}
-        className="animate-rise m-auto flex w-full max-w-sm flex-col gap-3 rounded-3xl bg-white p-5 text-slate-900 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.5)] sm:p-6"
+        className="animate-rise m-auto flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-white p-5 text-slate-900 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.5)] sm:p-6"
       >
-        <div className="flex flex-col items-center gap-2 pb-1 text-center">
-          <LogoMark size={44} />
+        <div className="flex flex-col items-center gap-3 text-center">
+          <AvatarPreview avatar={avatar} />
           <p className="text-sm font-medium text-slate-500">
             Oyun PIN'i{' '}
             <strong className="rounded-md bg-brand-50 px-1.5 py-0.5 text-brand-700 tabular-nums">
@@ -183,6 +189,7 @@ function NicknameForm({ pin, onJoined }: { pin: string; onJoined: () => void }) 
           aria-label="Takma adın"
           className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-center text-2xl font-bold text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100"
         />
+        <AvatarPicker value={avatar} onChange={setAvatar} />
         {error && (
           <p role="alert" className="text-center text-sm font-medium text-red-600">
             {error}
@@ -210,7 +217,16 @@ function PlayerScreen({ view }: { view: PlayerView }) {
   switch (view.phase) {
     case 'LOBBY':
       return (
-        <CenteredMessage icon="🎉" title="Oyundasın!">
+        <CenteredMessage title="Oyundasın!">
+          <motion.div
+            initial={{ scale: 0.4, rotate: -12 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 12 }}
+            className="order-first"
+          >
+            <Avatar avatar={view.me.avatar} size="xl" className="shadow-2xl ring-4 ring-white/70" />
+          </motion.div>
+          <p className="text-2xl font-extrabold">{view.me.nickname}</p>
           <p className="text-lg text-brand-100">
             Adın sunucu ekranında görünüyor. Oyunun başlamasını bekle.
           </p>

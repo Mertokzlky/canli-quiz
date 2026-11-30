@@ -1,3 +1,4 @@
+import type { Avatar } from './avatars';
 import type { Ack, GameClosedReason, HostView, PlayerView } from './types';
 
 /** İstemciden (sunucu ekranı veya oyuncu) backend'e giden olaylar. */
@@ -15,7 +16,8 @@ export interface ClientToServerEvents {
   'host:kick': (payload: { pin: string; playerId: string }, ack: Ack) => void;
 
   'player:join': (
-    payload: { pin: string; nickname: string },
+    /** avatar gönderilmezse varsayılan avatar kullanılır (eski istemcilerle uyum için). */
+    payload: { pin: string; nickname: string; avatar?: Avatar },
     ack: Ack<{ playerId: string; reconnectToken: string }>,
   ) => void;
   /** Bağlantısı kopan oyuncu, katılırken aldığı token ile kaldığı yere döner. */

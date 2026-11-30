@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import type { LeaderboardEntry } from '@canli-quiz/shared';
 import { sound, useSoundEnabled } from '../lib/sound';
+import { Avatar } from './Avatar';
 import { StageDecor } from './StageDecor';
 
 export function CountdownBadge({
@@ -56,6 +57,7 @@ export function Leaderboard({
             >
               {MEDALS[e.rank - 1] ?? e.rank}
             </span>
+            <Avatar avatar={e.avatar} size="sm" className={me ? 'ring-brand-100' : ''} />
             <span className="min-w-0 flex-1 truncate">{e.nickname}</span>
             <span className="tabular-nums">{e.score.toLocaleString('tr-TR')}</span>
           </motion.li>

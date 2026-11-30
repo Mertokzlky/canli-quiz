@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
+  avatarSchema,
   NICKNAME_MAX_LENGTH,
   PIN_LENGTH,
   type Ack,
@@ -66,7 +67,12 @@ const idSchema = z.string().min(1).max(100);
 const schemas = {
   create: z.object({ quizId: idSchema }),
   pin: z.object({ pin: pinSchema }),
-  join: z.object({ pin: pinSchema, nickname: z.string().max(NICKNAME_MAX_LENGTH * 2) }),
+  join: z.object({
+    pin: pinSchema,
+    nickname: z.string().max(NICKNAME_MAX_LENGTH * 2),
+    // Sadece izin verilen emoji ve renkler; listede olmayan bir değer isteği reddettirir.
+    avatar: avatarSchema.optional(),
+  }),
   rejoin: z.object({ pin: pinSchema, reconnectToken: z.string().min(1).max(100) }),
   kick: z.object({ pin: pinSchema, playerId: idSchema }),
   answer: z.object({ pin: pinSchema, choiceId: idSchema }),
@@ -215,7 +221,7 @@ export class GameManager {
 
     socket.on(
       'player:join',
-      handler(schemas.join, ({ pin, nickname }) => {
+      handler(schemas.join, ({ pin, nickname, avatar }) => {
         if (!this.joins.take(this.ipOf(socket))) throw new GameError(TOO_MANY);
         const entry = this.findEntryForPlayer(socket, pin);
         // Aynı bağlantı aynı oyuna ikinci kez katılamaz; aksi halde tek kişi lobiyi doldurabilirdi.
@@ -223,7 +229,7 @@ export class GameManager {
           throw new GameError('Bu oyuna zaten katıldınız');
         }
         this.leaveCurrentGame(socket);
-        const result = entry.game.addPlayer(nickname);
+        const result = entry.game.addPlayer(nickname, avatar);
         entry.playerSockets.set(result.playerId, socket.id);
         Object.assign(socket.data, { pin, playerId: result.playerId, isHost: false });
         // addPlayer zaten yayın yaptı ama o anda soket henüz eşleşmemişti.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useParams } from 'react-router';
 import type { HostView } from '@canli-quiz/shared';
+import { Avatar } from '../components/Avatar';
 import { JoinQrCode } from '../components/JoinQrCode';
 import { ChoiceShape } from '../components/ChoiceShape';
 import { QuestionImage } from '../components/QuestionImage';
@@ -115,9 +116,12 @@ export function HostGamePage() {
           <span className="truncate font-semibold text-white">{view.quizTitle}</span>
         </span>
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="rounded-xl bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
-            PIN <strong className="ml-1 text-white tabular-nums">{view.pin}</strong>
-          </span>
+          {/* Lobide PIN zaten büyük gösteriliyor. */}
+          {view.phase !== 'LOBBY' && (
+            <span className="rounded-xl bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
+              PIN <strong className="ml-1 text-white tabular-nums">{view.pin}</strong>
+            </span>
+          )}
           <SoundToggle />
           {view.phase !== 'LOBBY' && view.phase !== 'ENDED' && (
             <button
@@ -184,77 +188,135 @@ function Lobby({
   onKick: (playerId: string) => void;
 }) {
   const joinUrl = `${window.location.origin}/oyun/${view.pin}`;
+  const connected = view.players.filter((p) => p.connected).length;
   return (
-    <div className="flex flex-1 flex-col items-center gap-8 text-center">
-      <div className="flex flex-col items-center gap-6 rounded-3xl bg-white px-6 py-6 text-slate-900 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.5)] sm:flex-row sm:px-8">
-        <div className="rounded-2xl bg-white p-1.5 ring-1 ring-slate-200">
-          <JoinQrCode url={joinUrl} size={168} />
-        </div>
-        <div className="flex flex-col items-center gap-2 sm:items-start sm:text-left">
-          <p className="text-base text-slate-600 sm:text-lg">
-            QR kodu okutun ya da <strong className="text-slate-900">{window.location.host}</strong>{' '}
-            adresinde PIN'i girin
-          </p>
-          <p className="bg-gradient-to-r from-brand-600 to-fuchsia-600 bg-clip-text text-6xl font-extrabold tracking-widest text-transparent tabular-nums sm:text-7xl">
-            {view.pin}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex w-full flex-col items-center gap-4">
-        <p className="flex items-center gap-2 text-xl font-bold">
-          {view.players.length === 0 ? (
-            <>
-              <span className="relative flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-300 opacity-75" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-300" />
-              </span>
-              Oyuncular bekleniyor...
-            </>
-          ) : (
-            <>
-              <span className="rounded-lg bg-white/15 px-2.5 py-0.5 tabular-nums">
-                {view.players.length}
-              </span>
-              oyuncu katıldı
-            </>
-          )}
+    <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
+      {/* Katılma bilgisi: projeksiyonda uzaktan okunabilsin diye büyük. */}
+      <section
+        aria-label="Oyuna katılma bilgisi"
+        className="flex flex-col items-center gap-5 rounded-3xl bg-white p-6 text-slate-900 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.5)] lg:justify-center lg:p-8"
+      >
+        <p className="text-center text-base font-semibold text-slate-500">
+          Telefonunla QR kodu okut
         </p>
-        <ul className="flex max-w-3xl flex-wrap justify-center gap-2">
-          <AnimatePresence initial={false}>
-            {view.players.map((p) => (
-              <motion.li
-                key={p.id}
-                layout
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.6 }}
-                className={`group flex items-center gap-1 rounded-full py-2 pr-2 pl-4 text-lg font-semibold shadow-sm ring-1 backdrop-blur ${p.connected ? 'bg-white/15 ring-white/20' : 'bg-white/5 text-white/50 line-through ring-white/5'}`}
-              >
-                {p.nickname}
-                <button
-                  type="button"
-                  onClick={() => onKick(p.id)}
-                  aria-label={`${p.nickname} oyuncusunu çıkar`}
-                  title="Oyundan çıkar"
-                  className="grid h-7 w-7 place-items-center rounded-full text-base text-white/60 hover:bg-red-500 hover:text-white focus-visible:bg-red-500"
-                >
-                  ✕
-                </button>
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ul>
-        {view.players.length > 0 && (
-          <p className="text-sm text-brand-200/80">
-            Uygunsuz bir takma ad görürseniz ✕ ile oyuncuyu çıkarabilirsiniz.
-          </p>
-        )}
-      </div>
+        <div className="rounded-2xl bg-white p-2 ring-1 ring-slate-200">
+          <JoinQrCode url={joinUrl} size={208} />
+        </div>
+        <div className="flex w-full items-center gap-3 text-xs font-bold tracking-widest text-slate-400 uppercase">
+          <span className="h-px flex-1 bg-slate-200" />
+          ya da
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+        <p className="text-center text-base text-slate-600">
+          <strong className="text-slate-900">{window.location.host}</strong> adresine git ve PIN'i
+          gir
+        </p>
+        <p
+          className="flex gap-1.5 sm:gap-2"
+          aria-label={`Oyun PIN'i: ${view.pin.split('').join(' ')}`}
+        >
+          {view.pin.split('').map((digit, i) => (
+            <motion.span
+              key={i}
+              aria-hidden
+              initial={{ y: 12, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.1 + i * 0.06, type: 'spring', stiffness: 300, damping: 18 }}
+              className="bg-brand-gradient grid h-14 w-11 place-items-center rounded-xl text-3xl font-extrabold text-white tabular-nums shadow-md sm:h-16 sm:w-12 sm:text-4xl"
+            >
+              {digit}
+            </motion.span>
+          ))}
+        </p>
+      </section>
 
-      <NextButton busy={busy || view.players.length === 0} onClick={onStart}>
-        Başlat
-      </NextButton>
+      {/* Oyuncular */}
+      <section
+        aria-label="Katılan oyuncular"
+        className="flex min-h-80 flex-col gap-4 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 backdrop-blur-sm lg:p-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold tracking-wide text-brand-200 uppercase">
+              Lobi · {view.questionCount} soru
+            </p>
+            <p className="flex items-baseline gap-2 text-white" aria-live="polite">
+              <motion.span
+                key={view.players.length}
+                initial={{ scale: 1.4, color: '#fcd34d' }}
+                animate={{ scale: 1, color: '#ffffff' }}
+                transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+                className="text-5xl font-extrabold tabular-nums"
+              >
+                {view.players.length}
+              </motion.span>
+              <span className="text-xl font-bold">oyuncu</span>
+            </p>
+          </div>
+          <NextButton busy={busy || connected === 0} onClick={onStart}>
+            Oyunu başlat →
+          </NextButton>
+        </div>
+
+        {view.players.length === 0 ? (
+          <WaitingForPlayers />
+        ) : (
+          <>
+            <ul className="-mx-1 flex max-h-[52vh] flex-wrap content-start gap-2 overflow-y-auto px-1 py-1">
+              <AnimatePresence initial={false}>
+                {view.players.map((p) => (
+                  <motion.li
+                    key={p.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.3, y: 20 }}
+                    animate={{ opacity: p.connected ? 1 : 0.45, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                    className={`group flex items-center gap-2 rounded-2xl bg-white/12 py-1.5 pr-1.5 pl-1.5 text-lg font-bold shadow-sm ring-1 ring-white/15 ${p.connected ? '' : 'line-through'}`}
+                  >
+                    <Avatar avatar={p.avatar} size="sm" />
+                    <span className="max-w-[12rem] truncate">{p.nickname}</span>
+                    <button
+                      type="button"
+                      onClick={() => onKick(p.id)}
+                      aria-label={`${p.nickname} oyuncusunu çıkar`}
+                      title="Oyundan çıkar"
+                      className="grid h-7 w-7 place-items-center rounded-full text-sm text-white/40 transition hover:bg-red-500 hover:text-white focus-visible:bg-red-500 focus-visible:text-white"
+                    >
+                      ✕
+                    </button>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+            <p className="mt-auto text-sm text-brand-200/80">
+              Uygunsuz bir takma ad görürseniz ✕ ile oyuncuyu çıkarabilirsiniz.
+            </p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** Lobide henüz kimse yokken: sırayla parlayan boş koltuklar. */
+function WaitingForPlayers() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
+      <div className="flex gap-3" aria-hidden>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <motion.span
+            key={i}
+            className="h-12 w-12 rounded-2xl bg-white/10 ring-1 ring-white/15"
+            animate={{ opacity: [0.35, 1, 0.35], y: [0, -6, 0] }}
+            transition={{ duration: 1.6, repeat: Infinity, delay: i * 0.2, ease: 'easeInOut' }}
+          />
+        ))}
+      </div>
+      <div>
+        <p className="text-xl font-bold">Oyuncular bekleniyor…</p>
+        <p className="text-brand-100">Katılan herkes seçtiği avatarla burada belirecek.</p>
+      </div>
     </div>
   );
 }
@@ -415,6 +477,7 @@ function Final({ view, onNewGame }: { view: HostView; onNewGame: () => void }) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: delay + 0.4 }}
                 >
+                  <Avatar avatar={entry.avatar} size="lg" className="mb-2 shadow-xl" />
                   <span className="w-full truncate text-center text-lg font-bold">
                     {entry.nickname}
                   </span>

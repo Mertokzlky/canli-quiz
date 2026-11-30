@@ -50,10 +50,10 @@ export function PrivacyPage() {
 
           <Section title="Oyunculardan saklananlar">
             <p>
-              Oyuna katılmak için hesap gerekmez. Yazdığın takma ad oyun sırasında diğer oyunculara
-              görünür. Oyun bitince takma adın, puanın, doğru cevap sayın ve sıran o oyunun sonucu
-              olarak oyunu yöneten kişinin hesabına kaydedilir. Bunun dışında oyuncular hakkında bir
-              şey saklanmaz.
+              Oyuna katılmak için hesap gerekmez. Yazdığın takma ad ve seçtiğin avatar oyun
+              sırasında diğer oyunculara görünür; avatar veritabanına kaydedilmez. Oyun bitince
+              takma adın, puanın, doğru cevap sayın ve sıran o oyunun sonucu olarak oyunu yöneten
+              kişinin hesabına kaydedilir. Bunun dışında oyuncular hakkında bir şey saklanmaz.
             </p>
           </Section>
 
@@ -61,8 +61,9 @@ export function PrivacyPage() {
             <p>
               Çerez kullanılmaz. Tarayıcının kendi deposunda sadece şunlar tutulur: giriş yaptığında
               oturum anahtarın (7 gün geçerlidir, çıkış yapınca silinir), ses açık mı kapalı mı
-              tercihin ve bir oyundayken sayfa yenilenirse aynı oyuncu olarak dönebilmen için geçici
-              bir anahtar (sekme kapanınca silinir).
+              tercihin, bir sonraki oyunda hazır gelsin diye son seçtiğin avatar ve bir oyundayken
+              sayfa yenilenirse aynı oyuncu olarak dönebilmen için geçici bir anahtar (sekme
+              kapanınca silinir).
             </p>
           </Section>
 
