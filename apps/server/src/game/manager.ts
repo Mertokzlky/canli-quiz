@@ -36,6 +36,11 @@ interface GameEntry {
   playerSockets: Map<string, string>;
   cleanupTimer: ReturnType<typeof setTimeout> | null;
   saved: boolean;
+  /** Toplu gönderilmeyi bekleyen güncellemeler (bkz. queueUpdate). */
+  pendingHost: boolean;
+  pendingPlayers: boolean;
+  batchTimer: ReturnType<typeof setTimeout> | null;
+  lastBatchAt: number;
 }
 
 export interface GameManagerOptions {
@@ -45,7 +50,15 @@ export interface GameManagerOptions {
   endedRetentionMs?: number;
   /** Kötüye kullanıma karşı sınırlar. Testlerde küçültülebilir. */
   limits?: Partial<typeof DEFAULT_LIMITS>;
+  /** Sık güncellemelerin (cevap sayacı, oyuncu listesi) en fazla hangi aralıkla gönderileceği. */
+  batchIntervalMs?: number;
 }
+
+/**
+ * Saniyede 4 güncelleme: sayaçlar göze akıcı görünür, 500 kişi aynı anda cevapladığında sunucu
+ * 500 yerine birkaç görünüm üretir.
+ */
+const DEFAULT_BATCH_INTERVAL_MS = 250;
 
 /**
  * Kötüye kullanıma karşı sınırlar. Bir sınıf aynı internet bağlantısını (aynı IP) paylaşabildiği
@@ -109,6 +122,7 @@ export class GameManager {
   private readonly games = new Map<string, GameEntry>();
   private readonly hostGraceMs: number;
   private readonly endedRetentionMs: number;
+  private readonly batchIntervalMs: number;
   private readonly socketEvents: RateLimiter;
   private readonly joins: RateLimiter;
   private readonly badPins: RateLimiter;
@@ -119,6 +133,7 @@ export class GameManager {
   ) {
     this.hostGraceMs = options.hostGraceMs ?? 5 * 60 * 1000;
     this.endedRetentionMs = options.endedRetentionMs ?? 10 * 60 * 1000;
+    this.batchIntervalMs = options.batchIntervalMs ?? DEFAULT_BATCH_INTERVAL_MS;
     const limits = { ...DEFAULT_LIMITS, ...options.limits };
     this.socketEvents = new RateLimiter(limits.eventsPerSocket, 10_000);
     this.joins = new RateLimiter(limits.joinsPerIp, 60_000);
@@ -154,6 +169,10 @@ export class GameManager {
           playerSockets: new Map(),
           cleanupTimer: null,
           saved: false,
+          pendingHost: false,
+          pendingPlayers: false,
+          batchTimer: null,
+          lastBatchAt: 0,
         };
         this.games.set(pin, entry);
         Object.assign(socket.data, { pin, isHost: true, playerId: undefined });
@@ -378,23 +397,79 @@ export class GameManager {
     }
   }
 
+  /**
+   * Oyundaki bir değişikliği ekranlara iletir. Aşama değişiklikleri (`all`) herkese hemen gider.
+   * Cevaplar ve oyuncu listesi değişiklikleri ise toplanır: 500 kişi aynı saniyede cevapladığında
+   * sunucu ekranına 500 kez tüm oyuncu listesini göndermek tek çekirdekli küçük bir sunucuyu
+   * saniyelerce meşgul ediyordu (yük testinde ölçüldü). Cevap veren oyuncunun kendi ekranı yine
+   * hemen güncellenir.
+   */
   private broadcast(pin: string, change: GameChange = { type: 'all' }) {
     const entry = this.games.get(pin);
     if (!entry) return;
-    const { game } = entry;
 
-    if (entry.hostSocketId) this.io.to(entry.hostSocketId).emit('host:view', game.hostView());
     if (change.type === 'answer') {
-      // Bir cevap sadece o oyuncunun ekranını değiştirir; diğerlerine gönderilecek bir şey yok.
       this.sendPlayerView(entry, change.playerId);
+      this.queueUpdate(entry, { host: true, players: false });
       return;
     }
-    for (const playerId of entry.playerSockets.keys()) this.sendPlayerView(entry, playerId);
+    if (change.type === 'roster') {
+      this.queueUpdate(entry, { host: true, players: true });
+      return;
+    }
 
+    // Aşama değişti: bekleyen toplu güncelleme de bu tam gönderimle karşılanmış olur.
+    this.cancelBatch(entry);
+    this.sendViews(entry, { host: true, players: true });
+
+    const { game } = entry;
     if (game.phase === 'ENDED' && !entry.saved) {
       entry.saved = true;
       void this.saveResults(game);
       this.scheduleCleanup(pin, this.endedRetentionMs);
+    }
+  }
+
+  /**
+   * Sık güncellemeyi toplar. Bir süredir gönderim yoksa hemen gönderir (küçük oyunlarda gecikme
+   * olmaz); yoksa aralık dolunca bekleyenlerin hepsi tek seferde gider.
+   */
+  private queueUpdate(entry: GameEntry, parts: { host: boolean; players: boolean }) {
+    entry.pendingHost ||= parts.host;
+    entry.pendingPlayers ||= parts.players;
+    if (entry.batchTimer) return;
+    const wait = entry.lastBatchAt + this.batchIntervalMs - Date.now();
+    if (wait <= 0) {
+      this.flushBatch(entry);
+      return;
+    }
+    entry.batchTimer = setTimeout(() => {
+      entry.batchTimer = null;
+      this.flushBatch(entry);
+    }, wait);
+  }
+
+  private flushBatch(entry: GameEntry) {
+    const parts = { host: entry.pendingHost, players: entry.pendingPlayers };
+    entry.pendingHost = false;
+    entry.pendingPlayers = false;
+    entry.lastBatchAt = Date.now();
+    this.sendViews(entry, parts);
+  }
+
+  private cancelBatch(entry: GameEntry) {
+    if (entry.batchTimer) clearTimeout(entry.batchTimer);
+    entry.batchTimer = null;
+    entry.pendingHost = false;
+    entry.pendingPlayers = false;
+  }
+
+  private sendViews(entry: GameEntry, parts: { host: boolean; players: boolean }) {
+    if (parts.host && entry.hostSocketId) {
+      this.io.to(entry.hostSocketId).emit('host:view', entry.game.hostView());
+    }
+    if (parts.players) {
+      for (const playerId of entry.playerSockets.keys()) this.sendPlayerView(entry, playerId);
     }
   }
 
@@ -437,6 +512,7 @@ export class GameManager {
     const entry = this.games.get(pin);
     if (!entry) return;
     this.cancelCleanup(entry);
+    this.cancelBatch(entry);
     entry.game.dispose();
     this.games.delete(pin);
   }

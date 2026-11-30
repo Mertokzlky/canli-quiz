@@ -63,11 +63,15 @@ export interface FinalResult {
 }
 
 /**
- * Oyun durumundaki bir değişiklik. Çoğu değişiklik herkesin ekranını etkiler; bir oyuncunun cevabı
- * ise sadece sunucu ekranını (cevap sayısı) ve o oyuncunun ekranını değiştirir. Bu ayrım, kalabalık
- * oyunlarda her cevapta yüzlerce oyuncuya boşuna görünüm gönderilmesini önler.
+ * Oyun durumundaki bir değişiklik:
+ * - `all`: aşama değişti (soru açıldı, cevap gösterildi...); herkese hemen gönderilir.
+ * - `answer`: bir oyuncu cevapladı; sadece o oyuncunun ekranı ve sunucu ekranındaki sayaç değişir.
+ * - `roster`: oyuncu katıldı, çıkarıldı ya da bağlantısı değişti; listeler ve sayaçlar değişir.
+ * `answer` ve `roster` kalabalık oyunlarda saniyede yüzlerce kez olabildiği için yöneticide
+ * toplu gönderilir.
  */
-export type GameChange = { type: 'all' } | { type: 'answer'; playerId: string };
+export type GameChange =
+  { type: 'all' } | { type: 'answer'; playerId: string } | { type: 'roster' };
 
 const HOST_LEADERBOARD_SIZE = 10;
 const PLAYER_LEADERBOARD_SIZE = 5;
@@ -145,7 +149,7 @@ export class Game {
     };
     this.players.set(player.id, player);
     this.board = null;
-    this.emit();
+    this.onChange(this, { type: 'roster' });
     return { playerId: player.id, reconnectToken: player.reconnectToken };
   }
 
@@ -162,7 +166,7 @@ export class Game {
     if (this._phase !== 'LOBBY') throw new GameError('Oyuncular sadece lobide çıkarılabilir');
     if (!this.players.delete(playerId)) throw new GameError('Oyuncu bulunamadı');
     this.board = null;
-    this.emit();
+    this.onChange(this, { type: 'roster' });
   }
 
   setPlayerConnected(playerId: string, connected: boolean) {
@@ -174,7 +178,7 @@ export class Game {
       this.reveal();
       return;
     }
-    this.emit();
+    this.onChange(this, { type: 'roster' });
   }
 
   // ---------- Akış ----------
