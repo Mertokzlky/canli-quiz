@@ -8,7 +8,7 @@ const REPO_URL = 'https://github.com/Mertokzlky/canli-quiz';
 
 export function PrivacyPage() {
   return (
-    <div className="bg-app min-h-screen">
+    <div className="bg-app theme-scope min-h-screen">
       <header className="border-b border-slate-200/70 bg-white/75 backdrop-blur-lg">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
           <Link to="/" aria-label="Canlı Quiz ana sayfası" className="rounded-lg">
@@ -61,9 +61,9 @@ export function PrivacyPage() {
             <p>
               Çerez kullanılmaz. Tarayıcının kendi deposunda sadece şunlar tutulur: giriş yaptığında
               oturum anahtarın (7 gün geçerlidir, çıkış yapınca silinir), ses açık mı kapalı mı
-              tercihin, bir sonraki oyunda hazır gelsin diye son seçtiğin avatar ve bir oyundayken
-              sayfa yenilenirse aynı oyuncu olarak dönebilmen için geçici bir anahtar (sekme
-              kapanınca silinir).
+              tercihin, açık/koyu tema seçimin, bir sonraki oyunda hazır gelsin diye son seçtiğin
+              avatar ve bir oyundayken sayfa yenilenirse aynı oyuncu olarak dönebilmen için geçici
+              bir anahtar (sekme kapanınca silinir).
             </p>
           </Section>
 

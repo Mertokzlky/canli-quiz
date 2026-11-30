@@ -10,6 +10,15 @@
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Canlı Quiz</title>
+    <script>
+      // Koyu tema tercihi sayfa çizilmeden uygulanır (açılışta beyaz bir an görünmesin).
+      // Anahtar src/lib/theme.ts'deki THEME_STORAGE_KEY ile aynı olmalı.
+      try {
+        var t = localStorage.getItem('canli-quiz:tema');
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
 
     <!-- Link WhatsApp, LinkedIn, Discord gibi yerlerde paylaşılınca görünen kart.
          __SITE_URL__ derleme sırasında sitenin canlı adresiyle değiştirilir (vite.config.ts). -->

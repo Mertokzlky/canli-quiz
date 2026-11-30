@@ -345,7 +345,7 @@ export function QuizEditorPage() {
                   <span aria-hidden>⚡</span>
                   Çift puan
                   <span
-                    className={q.doublePoints ? 'text-amber-900' : 'font-normal text-slate-400'}
+                    className={q.doublePoints ? 'text-amber-950/70' : 'font-normal text-slate-400'}
                   >
                     (×2)
                   </span>

@@ -91,3 +91,134 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Koyu tema
+ *
+ * <html class="dark"> iken sadece `theme-scope` sınıflı açık sayfalar (panel, editör, hesap,
+ * geçmiş, giriş, gizlilik) koyulaşır; oyun ekranları ve ana sayfa zaten koyudur, dokunulmaz.
+ * Sınıfları tek tek değiştirmek yerine bu sayfalarda kullanılan renk değişkenleri yeniden
+ * tanımlanır: slate ölçeği ters çevrilir (koyu yazı açılır, açık zemin koyulaşır), açık durum
+ * renkleri (kırmızı/sarı/yeşil zeminler) koyu tonlara döner. `theme-island` sınıflı kutular
+ * (ör. paneldeki mor karşılama kutusu) her temada kendi renklerini korur.
+ * ------------------------------------------------------------------------------------------- */
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: oklch(17% 0.022 282);
+  color: oklch(95% 0.006 282);
+}
+
+html.dark .theme-scope {
+  --surface-1: oklch(23.5% 0.028 284);
+  --surface-2: oklch(27.5% 0.032 284);
+
+  --color-slate-50: oklch(19% 0.024 284);
+  --color-slate-100: oklch(26% 0.028 284);
+  --color-slate-200: oklch(32% 0.028 284);
+  --color-slate-300: oklch(40% 0.026 284);
+  --color-slate-400: oklch(62% 0.022 284);
+  --color-slate-500: oklch(71% 0.018 284);
+  --color-slate-600: oklch(79% 0.014 284);
+  --color-slate-700: oklch(86% 0.011 284);
+  --color-slate-800: oklch(91% 0.008 284);
+  --color-slate-900: oklch(96% 0.005 284);
+
+  --color-brand-50: oklch(30% 0.075 286);
+  --color-brand-100: oklch(37% 0.105 286);
+
+  --color-red-50: oklch(28% 0.065 22);
+  --color-red-100: oklch(33% 0.085 22);
+  --color-red-200: oklch(42% 0.11 22);
+  --color-amber-50: oklch(28% 0.05 75);
+  --color-amber-100: oklch(34% 0.07 75);
+  --color-amber-200: oklch(44% 0.09 75);
+  --color-amber-800: oklch(86% 0.12 85);
+  --color-amber-900: oklch(90% 0.1 90);
+  --color-emerald-50: oklch(27% 0.045 162);
+  --color-emerald-100: oklch(34% 0.065 162);
+  --color-emerald-700: oklch(82% 0.13 162);
+
+  background-color: var(--color-slate-50);
+}
+
+/* Her temada aynı kalan kutular: değişkenler varsayılan (açık tema) değerlerine döner. */
+html.dark .theme-scope .theme-island {
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-brand-50: oklch(97% 0.016 286);
+  --color-brand-100: oklch(94.2% 0.032 286);
+  --color-amber-800: oklch(47.3% 0.137 46.201);
+  --color-amber-900: oklch(41.4% 0.112 45.904);
+}
+
+/* Panel zemini: açık temadaki parıltının koyu karşılığı. */
+html.dark .theme-scope.bg-app,
+html.dark .theme-scope .bg-app {
+  background-image:
+    radial-gradient(60rem 28rem at 10% -10%, oklch(40% 0.14 286 / 0.35), transparent 70%),
+    radial-gradient(50rem 24rem at 95% -5%, oklch(40% 0.14 340 / 0.22), transparent 70%);
+}
+
+/*
+ * Değişkenle değiştirilemeyen renkler. Beyaz hem zemin hem yazı rengi olduğu için (`bg-white` ile
+ * `text-white` aynı değişkeni kullanır) zeminler ayrıca koyulaştırılır. Koyu marka ve kırmızı
+ * yazılar da açılır; bu renklerin değişkenleri butonlarda zemin olarak kullanıldığı için
+ * değişkene dokunulmaz. Bu kurallar katmansız olduğu için Tailwind'in sınıflarından önce gelir.
+ */
+html.dark .theme-scope :is(.bg-white):not(.theme-island, .theme-island *) {
+  background-color: var(--surface-1);
+}
+html.dark
+  .theme-scope
+  :is(
+    .bg-white\/40,
+    .bg-white\/50,
+    .bg-white\/60,
+    .bg-white\/70,
+    .bg-white\/75,
+    .bg-white\/80,
+    .bg-white\/85,
+    .bg-white\/90
+  ):not(.theme-island, .theme-island *) {
+  background-color: color-mix(in oklab, var(--surface-1) 85%, transparent);
+}
+html.dark .theme-scope :is(.hover\:bg-slate-50, .hover\:bg-slate-100):hover {
+  background-color: var(--surface-2);
+}
+html.dark
+  .theme-scope
+  :is(.text-brand-600, .text-brand-700, .text-brand-800, .text-brand-900):not(
+    .theme-island,
+    .theme-island *
+  ) {
+  color: oklch(80% 0.11 286);
+}
+html.dark
+  .theme-scope
+  :is(
+    .hover\:text-brand-700:hover,
+    .hover\:text-brand-800:hover,
+    .group:hover .group-hover\:text-brand-700
+  ):not(.theme-island, .theme-island *) {
+  color: oklch(88% 0.07 286);
+}
+html.dark
+  .theme-scope
+  :is(.text-red-600, .text-red-700, .text-red-800, .hover\:text-red-700:hover) {
+  color: oklch(78% 0.13 22);
+}
+html.dark .theme-scope :is(.hover\:bg-red-50:hover) {
+  background-color: var(--color-red-50);
+}

@@ -81,7 +81,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         <p className="text-sm text-brand-200">Tamamen ücretsiz.</p>
       </aside>
 
-      <main className="bg-app flex flex-1 items-center justify-center px-4 py-12">
+      <main className="bg-app theme-scope flex flex-1 items-center justify-center px-4 py-12">
         <div className="flex w-full max-w-sm flex-col gap-8">
           <Link to="/" aria-label="Ana sayfa" className="self-center rounded-lg lg:hidden">
             <Logo size={38} />

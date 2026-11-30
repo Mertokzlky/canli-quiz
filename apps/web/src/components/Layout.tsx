@@ -2,6 +2,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { DEMO_ACCOUNT_TTL_HOURS } from '@canli-quiz/shared';
 import { useAuth, useSignOut } from '../lib/auth';
 import { Logo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 import { Button, Spinner } from './ui';
 
 /** Menüsüz, tam ekran sayfalar (ör. sunucu ekranı) için sadece giriş kontrolü. */
@@ -23,7 +24,7 @@ export function AppLayout() {
   if (!user) return <Navigate to="/giris" replace state={{ from: location.pathname }} />;
 
   return (
-    <div className="bg-app min-h-screen">
+    <div className="bg-app theme-scope min-h-screen">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/75 backdrop-blur-lg">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div className="contents sm:flex sm:items-center sm:gap-8">
@@ -58,6 +59,7 @@ export function AppLayout() {
               </span>
               {user.displayName}
             </Link>
+            <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={() => signOut('/')}>
               Çıkış yap
             </Button>

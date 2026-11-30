@@ -5,6 +5,7 @@ import {
   updateProfileSchema,
   type PublicUser,
 } from '@canli-quiz/shared';
+import { ThemeChooser } from '../components/ThemeToggle';
 import { Alert, Button, Card, PageHeader, TextField } from '../components/ui';
 import { api, ApiRequestError } from '../lib/api';
 import { useAuth, useSignOut } from '../lib/auth';
@@ -26,6 +27,12 @@ export function AccountPage() {
         }
       />
       <ProfileSection user={user} />
+      <Section
+        title="Görünüm"
+        description="Panel, editör ve hesap sayfalarının teması. Seçimin bu tarayıcıda hatırlanır."
+      >
+        <ThemeChooser />
+      </Section>
       <PasswordSection user={user} />
       <DeleteSection user={user} />
     </div>

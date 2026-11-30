@@ -78,6 +78,11 @@ sonuçları quiz silinse de kalır.
   lobide, sıralamada, podyumda ve kendi ekranında adının yanında görünür. Sunucu sadece bu
   listedeki değerleri kabul eder, böylece herkesin ekranına keyfi içerik yazılamaz. Son seçim
   tarayıcıda hatırlanır.
+- **Koyu tema:** panel, editör, hesap, geçmiş ve giriş sayfaları için Sistem / Açık / Koyu seçimi
+  (üst menüdeki düğme ve Hesabım sayfası). Seçim tarayıcıda hatırlanır ve sayfa çizilmeden
+  uygulanır; açılışta beyaz bir an görünmez. Sınıfları tek tek değiştirmek yerine bu sayfalarda
+  kullanılan renk değişkenleri koyu tonlarla yeniden tanımlanır (`src/index.css`); oyun ekranları
+  zaten koyu olduğu için etkilenmez.
 - **Projeksiyon lobisi:** sunucu ekranındaki lobi uzaktan okunabilecek şekilde büyük QR kod ve
   rakam rakam PIN gösterir; katılan oyuncular avatarlarıyla canlı olarak belirir.
 - **QR kod ile katılım:** lobide gösterilen QR kod oyuncuyu doğrudan takma ad ekranına götürür.

@@ -3,10 +3,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { warmUpServer } from './lib/api';
+import { initTheme } from './lib/theme';
 import './index.css';
 
 // Oyuncu PIN'i yazarken uyuyan sunucu arka planda uyanmaya başlasın.
 warmUpServer();
+initTheme();
 
 // Yeni sürüm yayınlanınca açık sekmeler eski sayfa parçalarını bulamaz. Bir kez kendiliğinden
 // yenilenir; yine olmazsa hata ekranı "Site güncellendi" der (döngüye girmemek için 1 dakika arayla).

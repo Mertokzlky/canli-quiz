@@ -325,7 +325,7 @@ function WelcomeHero({
   return (
     <section
       aria-labelledby="karsilama"
-      className="bg-stage relative isolate overflow-hidden rounded-3xl px-6 py-7 text-white shadow-[0_24px_48px_-20px_rgb(59_29_143/0.6)] sm:px-8 sm:py-9"
+      className="bg-stage theme-island relative isolate overflow-hidden rounded-3xl px-6 py-7 text-white shadow-[0_24px_48px_-20px_rgb(59_29_143/0.6)] sm:px-8 sm:py-9"
     >
       <StageDecor />
       <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
@@ -387,7 +387,7 @@ function QuickQuizPromo() {
   return (
     <Link
       to="/quiz/hizli"
-      className="group relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 p-5 text-amber-950 shadow-[0_16px_32px_-16px_rgb(245_158_11/0.8)] transition duration-200 hover:-translate-y-0.5"
+      className="group theme-island relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 p-5 text-amber-950 shadow-[0_16px_32px_-16px_rgb(245_158_11/0.8)] transition duration-200 hover:-translate-y-0.5"
     >
       <div className="grid grid-cols-8 gap-1.5" aria-hidden>
         {PROMO_EMOJIS.map((e) => (
