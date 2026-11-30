@@ -3,7 +3,12 @@
 Gerçek zamanlı, çok oyunculu bir quiz platformu. Sunucu bir quiz başlatır, oyuncular telefonlarından
 6 haneli PIN ile katılır, sorular herkese aynı anda gider ve cevap hızına göre puan kazanılır.
 
-> 🚧 Geliştirme aşamasında: oyun baştan sona oynanabiliyor. Sırada internete açma (deploy) var.
+**🔗 Canlı demo: [canli-quiz.vercel.app](https://canli-quiz.vercel.app)** — kayıt olmadan denemek için
+ana sayfadaki "Kayıt olmadan dene" butonunu kullanın; oyuncu olarak katılmak için oyunu ikinci bir
+sekmeden ya da telefondan açabilirsiniz.
+
+> Sunucu ücretsiz barındırmada çalıştığı için bir süredir kullanılmadıysa ilk açılış bir dakikayı
+> bulabilir; bu sırada sayfada "Sunucu uyanıyor" yazar.
 
 ## Teknolojiler
 
@@ -295,7 +300,8 @@ Güvenlik notları:
 - [x] 2. hafta: kimlik doğrulama, quiz editörü, hazır demo quizler, API testleri
 - [x] 3-4. hafta: oyun motoru (lobi, durum makinesi, sunucu taraflı zamanlama, yeniden bağlanma)
 - [x] 5. hafta: QR kod, soru görselleri, sesler, animasyonlar, oyun geçmişi ve istatistikler
-- [ ] 6. hafta: deploy, yük testi, gerekirse Redis ile ölçekleme
+- [x] 6. hafta: canlıya alma (Vercel + Render + Neon), hata ve 404 ekranları, hesap ayarları, demo hesabı
+- [ ] Sırada: yük testi, gerekirse Redis ile ölçekleme
 
 ## Lisans
 
