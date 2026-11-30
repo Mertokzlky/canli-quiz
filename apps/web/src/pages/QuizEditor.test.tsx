@@ -2,17 +2,25 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { api } from '../lib/api';
+import { PUBLIC_QUIZ_PROFANITY_MESSAGE, type PublicUser } from '@canli-quiz/shared';
+import { api, tokenStore } from '../lib/api';
+import { AuthProvider } from '../lib/auth';
 import { QuizEditorPage } from './QuizEditor';
 
-function renderEditor() {
+function renderEditor(me?: PublicUser) {
+  if (me) {
+    tokenStore.set('test-token');
+    vi.spyOn(api, 'me').mockResolvedValue(me);
+  }
   return render(
-    <MemoryRouter initialEntries={['/quiz/yeni']}>
-      <Routes>
-        <Route path="/quiz/yeni" element={<QuizEditorPage />} />
-        <Route path="/quiz/:id/duzenle" element={<p>Düzenleme sayfası</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <AuthProvider>
+      <MemoryRouter initialEntries={['/quiz/yeni']}>
+        <Routes>
+          <Route path="/quiz/yeni" element={<QuizEditorPage />} />
+          <Route path="/quiz/:id/duzenle" element={<p>Düzenleme sayfası</p>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
   );
 }
 
@@ -54,5 +62,34 @@ describe('quiz editörü', () => {
       },
     ]);
     expect(await screen.findByText('Düzenleme sayfası')).toBeTruthy();
+  });
+
+  it('herkese açık quizde uygunsuz ifadeyi kaydetmeden önce alanın altında gösterir', async () => {
+    const create = vi.spyOn(api, 'createQuiz');
+    const u = userEvent.setup();
+    renderEditor();
+
+    await u.type(screen.getByLabelText('Başlık'), 'Genel kültür');
+    await u.click(screen.getByLabelText(/Herkese açık/));
+    const question = screen.getByRole('listitem');
+    await u.type(within(question).getByLabelText('Soru metni'), 'Hangisi doğru?');
+    await u.type(within(question).getByLabelText('1. şık'), 'amk');
+    for (const n of [2, 3, 4]) await u.type(within(question).getByLabelText(`${n}. şık`), `${n}`);
+    await u.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    expect(within(question).getByText(PUBLIC_QUIZ_PROFANITY_MESSAGE)).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+
+    // Quiz gizli yapılınca aynı içerik kaydedilebilir.
+    create.mockResolvedValue({ id: 'gizli-quiz' });
+    await u.click(screen.getByLabelText(/Herkese açık/));
+    await u.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('demo hesabında herkese açık seçeneği kapalıdır ve nedeni yazar', async () => {
+    renderEditor({ id: 'd1', email: 'misafir@ornek', displayName: 'Misafir', isDemo: true });
+    expect(await screen.findByText(/Demo hesabında quizler herkese açık yapılamaz/)).toBeTruthy();
+    expect((screen.getByLabelText(/Herkese açık/) as HTMLInputElement).disabled).toBe(true);
   });
 });

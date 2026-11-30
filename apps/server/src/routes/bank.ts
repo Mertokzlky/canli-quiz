@@ -4,6 +4,7 @@ import { currentUserId, requireAuth } from '../auth/middleware';
 import { BankError, buildQuickQuiz, listCategories } from '../bank';
 import { prisma } from '../db';
 import { HttpError } from '../errors';
+import { quizCreationLimiter } from '../quizLimits';
 import { createQuizData } from './quizzes';
 
 export const bankRouter = Router();
@@ -17,7 +18,7 @@ bankRouter.get('/categories', (_req, res) => {
  * Panel dolmasın diye en son QUICK_QUIZ_KEEP hızlı quiz saklanır, daha eskileri silinir.
  * Oynanmış oyunların sonuçları silinen quizden bağımsız saklandığı için geçmiş kaybolmaz.
  */
-bankRouter.post('/quick-quiz', requireAuth, async (req, res) => {
+bankRouter.post('/quick-quiz', requireAuth, quizCreationLimiter, async (req, res) => {
   const input = quickQuizSchema.parse(req.body);
 
   let quiz;

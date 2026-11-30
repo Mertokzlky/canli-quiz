@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { questionInputSchema, registerSchema } from './schemas';
+import {
+  PUBLIC_QUIZ_PROFANITY_MESSAGE,
+  questionInputSchema,
+  quizInputSchema,
+  registerSchema,
+} from './schemas';
 import { cleanName } from './text';
 
 const question = (imageUrl: unknown) => ({
@@ -66,5 +71,50 @@ describe('cleanName', () => {
   it('yön değiştiren ve sıfır genişlikli karakterleri siler, boşlukları sadeleştirir', () => {
     expect(cleanName('‮Ayşe‍   Yılmaz ')).toBe('Ayşe Yılmaz');
     expect(cleanName('Işık')).toBe('Işık');
+  });
+});
+
+describe('herkese açık quiz içeriği', () => {
+  const quiz = (
+    isPublic: boolean,
+    overrides: { title?: string; text?: string; choice?: string },
+  ) => ({
+    title: overrides.title ?? 'Genel Kültür',
+    description: 'Karışık sorular',
+    isPublic,
+    questions: [
+      {
+        text: overrides.text ?? 'Türkiye’nin başkenti neresidir?',
+        timeLimitSec: 20,
+        choices: [
+          { text: overrides.choice ?? 'Ankara', isCorrect: true },
+          { text: 'İzmir', isCorrect: false },
+        ],
+      },
+    ],
+  });
+
+  const issuePaths = (input: unknown) => {
+    const result = quizInputSchema.safeParse(input);
+    return result.success ? [] : result.error.issues.map((i) => [i.path.join('.'), i.message]);
+  };
+
+  it('herkese açık quizde uygunsuz ifadeyi alanıyla birlikte reddeder', () => {
+    expect(issuePaths(quiz(true, { title: 's1kt1r quiz' }))).toEqual([
+      ['title', PUBLIC_QUIZ_PROFANITY_MESSAGE],
+    ]);
+    expect(issuePaths(quiz(true, { text: 'Bu soru o.r.o.s.p.u içeriyor' }))).toEqual([
+      ['questions.0.text', PUBLIC_QUIZ_PROFANITY_MESSAGE],
+    ]);
+    expect(issuePaths(quiz(true, { choice: 'amk' }))).toEqual([
+      ['questions.0.choices.0.text', PUBLIC_QUIZ_PROFANITY_MESSAGE],
+    ]);
+  });
+
+  it('gizli quize karışmaz, masum kelimeleri engellemez', () => {
+    expect(issuePaths(quiz(false, { title: 's1kt1r quiz' }))).toEqual([]);
+    expect(
+      issuePaths(quiz(true, { title: 'Işık ve Sıkıştırma', text: 'Kayarak giden Amina kimdir?' })),
+    ).toEqual([]);
   });
 });

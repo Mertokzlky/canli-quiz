@@ -25,3 +25,15 @@ export const STREAK_BONUS_MAX = 500;
 
 /** "Demo olarak dene" ile açılan geçici hesaplar bu kadar saat sonra silinir. */
 export const DEMO_ACCOUNT_TTL_HOURS = 24;
+
+/**
+ * Bir hesabın en fazla kaç kalıcı quizi olabilir. Hızlı quizler buna dahil değildir; onlar zaten
+ * en son QUICK_QUIZ_KEEP tanesiyle sınırlıdır.
+ */
+export const MAX_QUIZZES_PER_USER = 100;
+
+/** Demo hesaplarında kalıcı quiz sınırı (hesapla birlikte gelen hazır kopyalar dahil). */
+export const MAX_QUIZZES_PER_DEMO_USER = 10;
+
+/** Bir hesabın bir saatte oluşturabileceği quiz sayısı: yeni, kopya ve hızlı quiz toplamı. */
+export const QUIZ_CREATIONS_PER_HOUR = 30;

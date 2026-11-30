@@ -9,6 +9,7 @@ import {
 import { currentUserId, optionalAuth, requireAuth } from '../auth/middleware';
 import { prisma } from '../db';
 import { HttpError, notFound } from '../errors';
+import { assertCanPublish, assertQuizQuota, findAuthor, quizCreationLimiter } from '../quizLimits';
 
 const summarySelect = {
   id: true,
@@ -76,9 +77,13 @@ async function findReadableQuiz(id: string, userId?: string) {
 }
 
 async function assertOwner(id: string, userId: string) {
-  const quiz = await prisma.quiz.findUnique({ where: { id }, select: { ownerId: true } });
+  const quiz = await prisma.quiz.findUnique({
+    where: { id },
+    select: { ownerId: true, origin: true },
+  });
   if (!quiz) throw notFound('Quiz');
   if (quiz.ownerId !== userId) throw new HttpError(403, 'Bu quiz üzerinde yetkiniz yok');
+  return quiz;
 }
 
 export const quizzesRouter = Router();
@@ -130,10 +135,14 @@ quizzesRouter.get('/:id', optionalAuth, async (req, res) => {
   res.json(body);
 });
 
-quizzesRouter.post('/', requireAuth, async (req, res) => {
+quizzesRouter.post('/', requireAuth, quizCreationLimiter, async (req, res) => {
   const input = quizInputSchema.parse(req.body);
+  const userId = currentUserId(req);
+  const author = await findAuthor(userId);
+  assertCanPublish(author, input.isPublic);
+  await assertQuizQuota(userId, author);
   const quiz = await prisma.quiz.create({
-    data: createQuizData(input, currentUserId(req)),
+    data: createQuizData(input, userId),
     select: { id: true },
   });
   res.status(201).json(quiz);
@@ -145,8 +154,13 @@ quizzesRouter.post('/', requireAuth, async (req, res) => {
  */
 quizzesRouter.put('/:id', requireAuth, async (req, res) => {
   const id = req.params.id as string;
-  await assertOwner(id, currentUserId(req));
+  const userId = currentUserId(req);
+  const existing = await assertOwner(id, userId);
   const input = quizInputSchema.parse(req.body);
+  const author = await findAuthor(userId);
+  assertCanPublish(author, input.isPublic);
+  // Düzenlenen hızlı quiz kalıcı olur; bu da kalıcı quiz sayısına eklenir.
+  if (existing.origin === 'QUICK') await assertQuizQuota(userId, author);
 
   await prisma.$transaction([
     prisma.question.deleteMany({ where: { quizId: id } }),
@@ -186,9 +200,10 @@ export const copyQuestionsData = (source: QuizWithQuestions) => ({
 });
 
 /** Okunabilen bir quizi (ör. herkese açık demo) kullanıcının hesabına gizli kopya olarak ekler. */
-quizzesRouter.post('/:id/copy', requireAuth, async (req, res) => {
+quizzesRouter.post('/:id/copy', requireAuth, quizCreationLimiter, async (req, res) => {
   const userId = currentUserId(req);
   const source = await findReadableQuiz(req.params.id as string, userId);
+  await assertQuizQuota(userId, await findAuthor(userId));
 
   const copy = await prisma.quiz.create({
     data: {

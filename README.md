@@ -266,6 +266,13 @@ Güvenlik notları:
 - Gizli quizler sahibi dışındakilere 404 döner, varlıkları sızmaz. Herkese açık bir quizin
   doğru cevapları API'de gösterilmez, ama quizi kopyalayan kişi kopyada cevapları görür; editör
   bunu açıkça söyler.
+- Herkese açık quizler tüm kullanıcıların panelinde göründüğü için başlık, açıklama, soru ve şık
+  metinleri küfür filtresinden geçer; uygunsuz ifade editörde ilgili alanın altında gösterilir.
+  Gizli quizlere bu kontrol uygulanmaz. Demo hesapları quiz yayınlayamaz.
+- Quiz oluşturma sınırlıdır: hesap başına en fazla 100 kalıcı quiz (demo hesaplarında 10; hızlı
+  quizler sayılmaz, onlar zaten son 10 taneyle sınırlı) ve saatte en fazla 30 yeni quiz (yeni,
+  kopya ve hızlı quiz birlikte). Saatlik sayaç IP'ye değil hesaba bağlıdır ve sadece başarılı
+  oluşturmaları sayar.
 - Socket olaylarında kötüye kullanıma karşı sınırlar vardır: bağlantı başına olay sınırı, IP başına
   katılma ve hatalı PIN sınırı (6 haneli PIN'ler deneme yanılmayla taranamaz) ve aynı bağlantının
   aynı oyuna ikinci kez katılamaması.

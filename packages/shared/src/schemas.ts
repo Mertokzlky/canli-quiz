@@ -94,24 +94,47 @@ export const questionInputSchema = z
     path: ['choices'],
   });
 
-export const quizInputSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, 'Başlık gerekli')
-    .max(100, 'Başlık en fazla 100 karakter olabilir'),
-  description: z
-    .string()
-    .trim()
-    .max(300, 'Açıklama en fazla 300 karakter olabilir')
-    .nullable()
-    .optional(),
-  isPublic: z.boolean().default(false),
-  questions: z
-    .array(questionInputSchema)
-    .min(1, 'En az bir soru ekleyin')
-    .max(MAX_QUESTIONS_PER_QUIZ, `En fazla ${MAX_QUESTIONS_PER_QUIZ} soru eklenebilir`),
-});
+/** Herkese açık quizlerde uygunsuz ifade bulunan alanın altında gösterilen mesaj. */
+export const PUBLIC_QUIZ_PROFANITY_MESSAGE =
+  'Herkese açık quizlerde uygunsuz ifade kullanılamaz; düzeltin ya da quizi gizli yapın';
+
+export const quizInputSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Başlık gerekli')
+      .max(100, 'Başlık en fazla 100 karakter olabilir'),
+    description: z
+      .string()
+      .trim()
+      .max(300, 'Açıklama en fazla 300 karakter olabilir')
+      .nullable()
+      .optional(),
+    isPublic: z.boolean().default(false),
+    questions: z
+      .array(questionInputSchema)
+      .min(1, 'En az bir soru ekleyin')
+      .max(MAX_QUESTIONS_PER_QUIZ, `En fazla ${MAX_QUESTIONS_PER_QUIZ} soru eklenebilir`),
+  })
+  // Herkese açık quizler tüm kullanıcıların panelinde görünür; bu yüzden metinleri küfür
+  // filtresinden geçer. Gizli quizleri sadece sahibi görür, onlara dokunulmaz.
+  .superRefine((quiz, ctx) => {
+    if (!quiz.isPublic) return;
+    const check = (text: string | null | undefined, path: (string | number)[]) => {
+      if (text && containsProfanity(text)) {
+        ctx.addIssue({ code: 'custom', path, message: PUBLIC_QUIZ_PROFANITY_MESSAGE });
+      }
+    };
+    check(quiz.title, ['title']);
+    check(quiz.description, ['description']);
+    quiz.questions.forEach((question, qi) => {
+      check(question.text, ['questions', qi, 'text']);
+      question.choices.forEach((choice, ci) => {
+        check(choice.text, ['questions', qi, 'choices', ci, 'text']);
+      });
+    });
+  });
 export type QuizInput = z.input<typeof quizInputSchema>;
 export type QuizInputParsed = z.output<typeof quizInputSchema>;
 

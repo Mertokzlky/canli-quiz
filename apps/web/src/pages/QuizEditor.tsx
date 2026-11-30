@@ -22,6 +22,7 @@ import {
   TextField,
 } from '../components/ui';
 import { api, ApiRequestError } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { choiceStyle } from '../lib/game';
 import { zodFieldErrors } from '../lib/errors';
 
@@ -105,6 +106,9 @@ const toInput = (draft: QuizDraft) => ({
 export function QuizEditorPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // Demo hesapları quiz yayınlayamaz (herkese açık quizler herkesin panelinde görünür).
+  const canPublish = !user?.isDemo;
   const isNew = !id;
 
   const [draft, setDraft] = useState<QuizDraft | null>(isNew ? emptyDraft() : null);
@@ -217,21 +221,26 @@ export function QuizEditorPage() {
           />
           <FieldError message={fields.description} />
         </div>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200/70">
+        <label
+          className={`flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200/70 ${canPublish ? 'cursor-pointer' : 'cursor-not-allowed opacity-75'}`}
+        >
           <input
             type="checkbox"
             checked={draft.isPublic}
+            disabled={!canPublish}
             onChange={(e) => update((d) => ({ ...d, isPublic: e.target.checked }))}
             className="mt-0.5 h-4 w-4 shrink-0 rounded accent-brand-600"
           />
           <span>
             <strong className="font-semibold text-slate-900">Herkese açık</strong>
             <span className="block text-slate-500">
-              Diğer kullanıcılar bu quizi oynatabilir ve kendi hesaplarına kopyalayabilir.
-              Kopyalayan kişi doğru cevapları da görür; sınav gibi kullanacaksanız gizli tutun.
+              {canPublish
+                ? 'Diğer kullanıcılar bu quizi oynatabilir ve kendi hesaplarına kopyalayabilir. Kopyalayan kişi doğru cevapları da görür; sınav gibi kullanacaksanız gizli tutun. Herkese açık quizlerde uygunsuz ifade kullanılamaz.'
+                : 'Demo hesabında quizler herkese açık yapılamaz. Yayınlamak için ücretsiz bir hesap açabilirsin.'}
             </span>
           </span>
         </label>
+        <FieldError message={fields.isPublic} />
       </Card>
 
       <FieldError message={fields.questions} />
@@ -405,6 +414,12 @@ export function QuizEditorPage() {
                   </div>
                 ))}
                 <FieldError message={fields[`${prefix}.choices`]} />
+                {/* Şık metinlerindeki hatalardan ilki (ör. herkese açık quizde uygunsuz ifade). */}
+                <FieldError
+                  message={q.choices
+                    .map((_, ci) => fields[`${prefix}.choices.${ci}.text`])
+                    .find(Boolean)}
+                />
                 {q.choices.length < MAX_CHOICES && (
                   <Button
                     variant="ghost-brand"
