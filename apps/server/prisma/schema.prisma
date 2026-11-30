@@ -12,19 +12,34 @@ datasource db {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  passwordHash String
-  displayName  String
+  id             String          @id @default(cuid())
+  email          String          @unique
+  passwordHash   String
+  displayName    String
   /// Şifre değişince artar; eski token'lar geçersiz olur (diğer cihazlardaki oturumlar kapanır).
-  tokenVersion Int           @default(0)
+  tokenVersion   Int             @default(0)
   /// "Demo olarak dene" ile açılan geçici hesap; 24 saat sonra silinir.
-  isDemo       Boolean       @default(false)
-  createdAt    DateTime      @default(now())
-  quizzes      Quiz[]
-  hostedGames  GameSession[]
+  isDemo         Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  quizzes        Quiz[]
+  hostedGames    GameSession[]
+  passwordResets PasswordReset[]
 
   @@index([isDemo, createdAt])
+}
+
+/// "Şifremi unuttum" bağlantısı. Bağlantıdaki anahtarın kendisi değil, SHA-256 özeti saklanır;
+/// veritabanını gören biri bile bağlantıyı yeniden üretemez. Tek kullanımlık, kısa ömürlü.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Quiz {

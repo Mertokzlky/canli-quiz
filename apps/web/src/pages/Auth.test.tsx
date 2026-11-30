@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { SESSION_EXPIRED_EVENT } from '../lib/api';
+import { api, SESSION_EXPIRED_EVENT } from '../lib/api';
 import { AuthProvider } from '../lib/auth';
 import { AuthPage } from './Auth';
 
@@ -39,14 +39,16 @@ describe('kayıt ve giriş', () => {
   });
 
   it('başarılı girişte token saklanır ve panele gidilir', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          token: 'yeni-token',
-          user: { id: 'u1', email: 'ayse@example.com', displayName: 'Ayşe' },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+    vi.spyOn(api, 'features').mockResolvedValue({ passwordReset: false });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            token: 'yeni-token',
+            user: { id: 'u1', email: 'ayse@example.com', displayName: 'Ayşe', isDemo: false },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
     );
     const user = userEvent.setup();
     renderAuth('/giris');

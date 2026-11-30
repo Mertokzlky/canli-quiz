@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '../components/Logo';
 import { buttonClass, Card } from '../components/ui';
-import { DEMO_ACCOUNT_TTL_HOURS } from '@canli-quiz/shared';
+import { DEMO_ACCOUNT_TTL_HOURS, PASSWORD_RESET_TTL_MINUTES } from '@canli-quiz/shared';
 
 const REPO_URL = 'https://github.com/Mertokzlky/canli-quiz';
 
@@ -38,8 +38,11 @@ export function PrivacyPage() {
           <Section title="Hesap açınca saklananlar">
             <p>
               Adın, e-posta adresin ve şifren. Şifren düz metin olarak değil, bcrypt ile geri
-              çözülemeyecek şekilde saklanır; biz dahil kimse göremez. E-posta adresin sadece giriş
-              yapman için kullanılır, sana e-posta gönderilmez.
+              çözülemeyecek şekilde saklanır; biz dahil kimse göremez. E-posta adresin giriş yapman
+              ve sadece sen istersen "Şifremi unuttum" bağlantısını göndermek için kullanılır; bunun
+              dışında sana e-posta gönderilmez. Sıfırlama e-postaları bir e-posta sağlayıcısı
+              (Gmail) üzerinden gider ve bağlantı {PASSWORD_RESET_TTL_MINUTES} dakika sonra geçersiz
+              olur.
             </p>
             <p>
               Hazırladığın quizler ve sunucusu olduğun oyunların sonuçları da hesabında durur. Bir

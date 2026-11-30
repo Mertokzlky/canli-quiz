@@ -5,11 +5,14 @@ import { rateLimit } from 'express-rate-limit';
 import {
   changePasswordSchema,
   deleteAccountSchema,
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   updateProfileSchema,
   type AuthResponse,
   type PublicUser,
+  type ServerFeatures,
 } from '@canli-quiz/shared';
 import { currentUserId, requireAuth } from '../auth/middleware';
 import { signToken } from '../auth/token';
@@ -17,6 +20,8 @@ import { prisma } from '../db';
 import { createDemoUser } from '../demo';
 import { env } from '../env';
 import { HttpError } from '../errors';
+import { mailer } from '../mailer';
+import { requestPasswordReset, resetPassword } from '../passwordReset';
 
 const BCRYPT_ROUNDS = 10;
 const isTest = env.NODE_ENV === 'test';
@@ -37,6 +42,8 @@ const authLimiter = limiter(20, 15 * 60 * 1000, TOO_MANY);
 // Şifre değiştirme ve hesap silme mevcut şifreyi sorar; ayrı sayılır ki girişi etkilemesin.
 const accountLimiter = limiter(10, 15 * 60 * 1000, TOO_MANY);
 // Her demo hesabı veritabanına quiz kopyaları yazar; bir IP saatte en fazla 10 tane açabilir.
+// "Şifremi unuttum": IP başına 15 dakikada 5 istek (e-posta kutularını doldurmasınlar).
+const forgotLimiter = limiter(5, 15 * 60 * 1000, TOO_MANY);
 const demoLimiter = limiter(
   10,
   60 * 60 * 1000,
@@ -94,6 +101,38 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   const valid = user && (await bcrypt.compare(input.password, user.passwordHash));
   if (!user || !valid) throw new HttpError(401, 'E-posta veya şifre hatalı');
 
+  res.json(authResponse(user));
+});
+
+/** Sunucuda açık olan isteğe bağlı özellikler (arayüz "Şifremi unuttum"u buna göre gösterir). */
+authRouter.get('/features', (_req, res) => {
+  const body: ServerFeatures = { passwordReset: mailer.enabled };
+  res.json(body);
+});
+
+/**
+ * Şifre sıfırlama bağlantısı ister. E-posta kayıtlı olsa da olmasa da aynı cevap ve aynı hızda
+ * döner: gönderim arka planda yapılır, böylece süreden de kayıtlı olup olmadığı anlaşılamaz.
+ */
+authRouter.post('/forgot', forgotLimiter, async (req, res) => {
+  if (!mailer.enabled) throw new HttpError(503, 'Şifre sıfırlama şu an kullanılamıyor');
+  const { email } = forgotPasswordSchema.parse(req.body);
+  void requestPasswordReset(email).catch((error: unknown) =>
+    console.error('[şifre sıfırlama] e-posta gönderilemedi:', error),
+  );
+  res.json({ ok: true });
+});
+
+/** E-postadaki bağlantıyla yeni şifre belirler ve kullanıcıyı giriş yapmış olarak döndürür. */
+authRouter.post('/reset', accountLimiter, async (req, res) => {
+  const input = resetPasswordSchema.parse(req.body);
+  const user = await resetPassword(input.token, input.password);
+  if (!user) {
+    throw new HttpError(
+      400,
+      'Bu bağlantı geçersiz ya da süresi dolmuş. Lütfen yeni bir sıfırlama bağlantısı isteyin.',
+    );
+  }
   res.json(authResponse(user));
 });
 

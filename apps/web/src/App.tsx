@@ -35,6 +35,12 @@ const NotFoundPage = lazy(() =>
   import('./pages/NotFound').then((m) => ({ default: m.NotFoundPage })),
 );
 const AccountPage = lazy(() => import('./pages/Account').then((m) => ({ default: m.AccountPage })));
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/ForgotPassword').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/ResetPassword').then((m) => ({ default: m.ResetPasswordPage })),
+);
 const PrivacyPage = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.PrivacyPage })));
 
 export function App() {
@@ -60,6 +66,8 @@ function AppRoutes() {
           <Route path="/giris" element={<AuthPage mode="login" />} />
           <Route path="/kayit" element={<AuthPage mode="register" />} />
           <Route path="/gizlilik" element={<PrivacyPage />} />
+          <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />
+          <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
           <Route element={<AppLayout />}>
             <Route path="/panel" element={<DashboardPage />} />
             <Route path="/quiz/yeni" element={<QuizEditorPage />} />

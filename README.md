@@ -31,7 +31,8 @@ sekmeden ya da telefondan açabilirsiniz.
 ```
 
 Devam eden oyunlar sunucunun belleğinde tutulur; veritabanına sadece biten oyunların sonuçları
-yazılır. Tek bir sunucu 500 oyunculu bir oyunu rahatça taşır (bkz. "Oyun motoru"). Birden fazla
+yazılır. Render'ın ücretsiz sunucusu (0,1 CPU) 500 oyunculu bir oyunu hatasız oynattı; 300 oyuncuya kadar
+cevaplar 1,5 saniyenin altında işleniyor (bkz. "Yük testi"). Birden fazla
 sunucuya geçmek gerekirse oyun durumu Redis gibi ortak bir yere taşınabilir.
 
 Zamanlama ve puanlama tamamen sunucuda yapılır; istemcinin gönderdiği zamana güvenilmez.
@@ -221,8 +222,10 @@ olduğu için veriler sunucunun yanında tutulmaz.
 İki adres birbirine yazıldığı için önce isimleri seçin: ör. Render'da `canli-quiz-api` →
 `https://canli-quiz-api.onrender.com`, Vercel'de `canli-quiz` → `https://canli-quiz.vercel.app`.
 
-1. **Neon:** proje açın, bağlantı adresini kopyalayın. Havuzlu (pooled) değil doğrudan bağlantı
-   adresini kullanın; Prisma'nın tablo güncellemeleri havuz üzerinden çalışmaz.
+1. **Neon:** proje açın (bölge olarak Render'la aynı yeri, ör. Frankfurt seçin), bağlantı adresini
+   kopyalayın. "Connection pooling" kapalıyken görünen doğrudan adresi kullanın; Prisma'nın tablo
+   güncellemeleri havuz üzerinden çalışmaz. Adresin sonundaki `&channel_binding=require` kısmını
+   silin, `?sslmode=require` kalsın (bağlantı yine şifreli olur).
 2. **Render** → New Web Service, bu depo:
    - Build Command: `npm ci --include=dev && npm run build:prod -w @canli-quiz/server`
      (derler, tabloları günceller, demo quizler yoksa ekler)
@@ -230,8 +233,15 @@ olduğu için veriler sunucunun yanında tutulmaz.
    - Health Check Path: `/health`
    - Ortam değişkenleri: `NODE_ENV=production`, `DATABASE_URL` (Neon), `JWT_SECRET` (rastgele,
      en az 32 karakter), `CLIENT_ORIGIN` (Vercel adresi). `TRUST_PROXY` Render'da kendiliğinden 3 olur.
-3. **Vercel** → Add New Project, bu depo. Kök klasör deponun kökü kalır; ayarlar `vercel.json`'dan
+3. **Vercel** → Add New Project, bu depo. Kök klasör deponun kökü kalır. Vercel depoda iki uygulama
+   görünce "Services" önerir; **Application Preset olarak "Other"** seçin, ayarlar `vercel.json`'dan
    gelir. Ortam değişkeni: `VITE_SERVER_URL` (Render adresi).
+4. **Testler geçmeden yayınlanmasın:** Render'da Settings → Auto-Deploy → "After CI Checks Pass";
+   Vercel'de Settings → Deployment Checks bölümünden GitHub'daki `CI` kontrolünü zorunlu yapın.
+5. **Şifre sıfırlama (isteğe bağlı):** Render'a `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` girilirse
+   "Şifremi unuttum" açılır (ayrıntılar `apps/server/.env.example`'da). Ücretsiz e-posta
+   servisleri başkalarına gönderim için alan adı istediğinden, alan adı olmadan en pratik yol
+   proje için açılmış bir Gmail hesabının uygulama şifresidir (günde ~500 e-posta).
 
 Sunucu canlı ortamda eksik ya da örnek değerle açılmaz: `CLIENT_ORIGIN` yoksa ya da `JWT_SECRET`
 `.env.example`'daki örnekse ne olduğunu yazıp durur. Vercel'de `VITE_SERVER_URL` unutulursa derleme
@@ -247,6 +257,9 @@ kapanır; biten oyunların sonuçları veritabanında kalır.
 | POST   | `/api/auth/register`    | -       | Kayıt olur, token döner                             |
 | POST   | `/api/auth/login`       | -       | Giriş yapar, token döner                            |
 | POST   | `/api/auth/demo`        | -       | Geçici demo hesabı açar, token döner                |
+| GET    | `/api/auth/features`    | -       | Açık özellikler (ör. şifre sıfırlama)               |
+| POST   | `/api/auth/forgot`      | -       | Şifre sıfırlama bağlantısı e-postalar               |
+| POST   | `/api/auth/reset`       | -       | Bağlantıyla yeni şifre belirler, token döner        |
 | GET    | `/api/auth/me`          | Giriş   | Oturumdaki kullanıcı                                |
 | PATCH  | `/api/auth/me`          | Giriş   | Görünen adı değiştirir                              |
 | POST   | `/api/auth/password`    | Giriş   | Şifreyi değiştirir, diğer oturumları kapatır        |
@@ -271,6 +284,10 @@ Güvenlik notları:
 - Her token kullanıcının token sürümünü taşır ve her istekte veritabanındaki sürümle karşılaştırılır.
   Şifre değişince sürüm artar: diğer cihazlardaki oturumlar (canlı bağlantılar dahil) kapanır,
   şifreyi değiştiren cihaz yeni token'la devam eder. Silinen hesabın token'ı da hemen geçersiz olur.
+- "Şifremi unuttum" bağlantısı 30 dakika geçerli ve tek kullanımlıktır; veritabanında anahtarın
+  kendisi değil SHA-256 özeti saklanır, anahtar adresin `#` kısmında taşınır (sunucu kayıtlarına
+  düşmez). E-posta kayıtlı olsa da olmasa da aynı cevap aynı hızda döner, aynı hesaba 2 dakikada
+  bir e-posta gönderilir ve yeni şifre tüm oturumları kapatır.
 - Şifre değiştirme ve hesap silme mevcut şifreyi ister. Yanlış şifre 401 değil 400 döner; 401
   istemcide "oturum bitti" sayılıp kullanıcıyı çıkış yaptırırdı.
 - Hatalı giriş mesajı, e-postanın kayıtlı olup olmadığını belli etmez.
@@ -306,6 +323,42 @@ Güvenlik notları:
 | `npm run typecheck` | TypeScript kontrolü                        |
 | `npm run build`     | Üretim derlemesi                           |
 
+## Yük testi
+
+`apps/server/scripts/load-test.mjs` sanal oyuncularla gerçek bir oyun oynar: geçici bir demo
+hesabıyla oyun açar, oyuncuları Socket.io ile bağlar, soruları oynatır, gecikmeleri ölçer ve
+sonunda demo hesabını siler.
+
+```bash
+node apps/server/scripts/load-test.mjs --url https://canli-quiz-api.onrender.com --players 50,100,200,300 --questions 3
+```
+
+Canlı sunucuda (Render ücretsiz katman, Frankfurt, 0,1 CPU / 512 MB) Türkiye'den ölçülen sonuçlar,
+3 soru, milisaniye cinsinden p50 / p95 / en kötü:
+
+| Oyuncu | Soru ekrana ulaşma | Cevap onayı       | Herkesin cevabı işlendi | Sonuç ekrana ulaşma | Hata |
+| ------ | ------------------ | ----------------- | ----------------------- | ------------------- | ---- |
+| 50     | 50 / 67 / 68       | 65 / 132 / 139    | 190 / 297 / 297         | 110 / 138 / 140     | 0    |
+| 100    | 53 / 201 / 206     | 107 / 287 / 384   | 386 / 603 / 603         | 255 / 377 / 505     | 0    |
+| 200    | 53 / 98 / 190      | 237 / 754 / 942   | 982 / 1150 / 1150       | 635 / 936 / 937     | 0    |
+| 300    | 55 / 99 / 254      | 620 / 1197 / 1427 | 1244 / 1532 / 1532      | 1050 / 1386 / 1398  | 0    |
+| 500    | 61 / 381 / 1100    | 968 / 2046 / 2721 | 2990 / 3838 / 3838      | 2269 / 3136 / 3674  | 0    |
+
+Nasıl okunmalı:
+
+- Ölçümler en kötü durumdur: tüm oyuncular soruyu görür görmez **aynı anda** cevap verir. Gerçek
+  oyunda cevaplar süreye yayıldığı için kuyruk çok daha kısadır.
+- Soru herkese hızlı ulaşıyor; darboğaz, aynı anda gelen cevapların tek çekirdeğin 0,1'i kadar
+  CPU'yla sırayla işlenmesi. Cevap süresi sunucunun cevabı işlediği andan ölçüldüğü için 500
+  oyuncuda en son işlenen cevaplar 20 saniyelik bir soruda en fazla ~135 puan (1000 üzerinden)
+  kaybedebilir. 300 oyuncuya kadar bu etki ~70 puanın altında.
+- Katılma süresi (~270 ms) çoğunlukla Türkiye–Frankfurt arasındaki bağlantı kurulumudur. Oyuncular
+  tek bilgisayardan katıldığı için sunucunun IP başına katılma sınırına takılmamak adına katılımlar
+  dakikada ~100'e yayıldı; sınırlar normal kullanımda kişi başına uygulanır.
+- Darboğazın kaynağı: her cevapta sunucu ekranına tüm oyuncu listesini içeren görünüm yeniden
+  gönderiliyor. Bu güncellemeyi her cevapta değil saniyede birkaç kez toplu göndermek, ücretsiz
+  sunucuda da kapasiteyi belirgin artırır; sıradaki iyileştirme bu.
+
 ## Testler
 
 `npm test` üç katmanı da test eder; CI her push'ta hepsini çalıştırır.
@@ -323,7 +376,8 @@ Güvenlik notları:
 - [x] 3-4. hafta: oyun motoru (lobi, durum makinesi, sunucu taraflı zamanlama, yeniden bağlanma)
 - [x] 5. hafta: QR kod, soru görselleri, sesler, animasyonlar, oyun geçmişi ve istatistikler
 - [x] 6. hafta: canlıya alma (Vercel + Render + Neon), hata ve 404 ekranları, hesap ayarları, demo hesabı
-- [ ] Sırada: yük testi, gerekirse Redis ile ölçekleme
+- [x] Yük testi: canlı ücretsiz sunucuda 500 oyuncuya kadar hatasız (sonuçlar yukarıda)
+- [ ] Sırada: Prisma 7, tarayıcıda uçtan uca testler (Playwright)
 
 ## Lisans
 

@@ -37,3 +37,6 @@ export const MAX_QUIZZES_PER_DEMO_USER = 10;
 
 /** Bir hesabın bir saatte oluşturabileceği quiz sayısı: yeni, kopya ve hızlı quiz toplamı. */
 export const QUIZ_CREATIONS_PER_HOUR = 30;
+
+/** "Şifremi unuttum" bağlantısının geçerlilik süresi (dakika). */
+export const PASSWORD_RESET_TTL_MINUTES = 30;

@@ -4,6 +4,7 @@ import type {
   BankCategory,
   ChangePasswordInput,
   DeleteAccountInput,
+  ForgotPasswordInput,
   GameHistoryDetail,
   GameHistorySummary,
   GameStats,
@@ -14,6 +15,8 @@ import type {
   QuizInput,
   QuizSummary,
   RegisterInput,
+  ResetPasswordInput,
+  ServerFeatures,
   UpdateProfileInput,
 } from '@canli-quiz/shared';
 import { setServerWaking } from './serverStatus';
@@ -168,6 +171,11 @@ export const api = {
   changePassword: (input: ChangePasswordInput) =>
     request<AuthResponse>('POST', '/api/auth/password', input),
   deleteAccount: (input: DeleteAccountInput) => request<void>('DELETE', '/api/auth/me', input),
+  features: () => request<ServerFeatures>('GET', '/api/auth/features'),
+  forgotPassword: (input: ForgotPasswordInput) =>
+    request<{ ok: true }>('POST', '/api/auth/forgot', input),
+  resetPassword: (input: ResetPasswordInput) =>
+    request<AuthResponse>('POST', '/api/auth/reset', input),
 
   myQuizzes: () => request<QuizSummary[]>('GET', '/api/quizzes'),
   publicQuizzes: () => request<QuizSummary[]>('GET', '/api/quizzes/public'),

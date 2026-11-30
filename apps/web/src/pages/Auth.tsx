@@ -7,6 +7,7 @@ import { Logo } from '../components/Logo';
 import { Alert, Button, TextField } from '../components/ui';
 import { ApiRequestError } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useFeatures } from '../lib/features';
 import { zodFieldErrors } from '../lib/errors';
 
 type Mode = 'login' | 'register';
@@ -21,6 +22,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const features = useFeatures(mode === 'login');
 
   if (user) return <Navigate to={from} replace />;
 
@@ -140,6 +142,14 @@ export function AuthPage({ mode }: { mode: Mode }) {
               onChange={set('password')}
               error={fields.password}
             />
+            {!isRegister && features?.passwordReset && (
+              <Link
+                to="/sifremi-unuttum"
+                className="-mt-3 self-end text-sm font-medium text-brand-600 hover:text-brand-800"
+              >
+                Şifremi unuttum
+              </Link>
+            )}
 
             <Button type="submit" size="lg" disabled={submitting}>
               {submitting ? 'Lütfen bekleyin...' : isRegister ? 'Kayıt ol' : 'Giriş yap'}

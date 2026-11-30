@@ -10,6 +10,12 @@ export interface PublicUser {
   isDemo: boolean;
 }
 
+/** Sunucuda açık olan isteğe bağlı özellikler. */
+export interface ServerFeatures {
+  /** E-posta gönderimi ayarlıysa "Şifremi unuttum" kullanılabilir. */
+  passwordReset: boolean;
+}
+
 export interface AuthResponse {
   token: string;
   user: PublicUser;

@@ -55,6 +55,19 @@ export const changePasswordSchema = z
   });
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
+/** "Şifremi unuttum": sıfırlama bağlantısı istenen e-posta. */
+export const forgotPasswordSchema = z.object({
+  email: z.email('Geçerli bir e-posta girin').trim().toLowerCase(),
+});
+export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
+
+/** E-postadaki bağlantıyla yeni şifre belirleme. */
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20, 'Bağlantı geçersiz').max(200, 'Bağlantı geçersiz'),
+  password: passwordSchema,
+});
+export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
+
 /** Hesap silinirken şifre istenir; şifresi olmayan demo hesaplarda boş gelir. */
 export const deleteAccountSchema = z.object({ password: z.string().optional() });
 export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;

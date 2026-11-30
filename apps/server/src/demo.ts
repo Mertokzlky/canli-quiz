@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { DEMO_ACCOUNT_TTL_HOURS } from '@canli-quiz/shared';
 import { prisma } from './db';
+import { deleteStaleResets } from './passwordReset';
 import { copyQuestionsData, detailInclude } from './routes/quizzes';
 
 /** Hazır demo quizlerin sahibi olan hesap (prisma/seed.ts oluşturur, giriş yapılamaz). */
@@ -54,9 +55,10 @@ export async function createDemoUser() {
 
 /** Sunucu açıkken her saat süresi dolan demo hesaplarını temizler. */
 export function startDemoCleanup() {
+  // Aynı saatlik temizlikte süresi dolmuş şifre sıfırlama bağlantıları da silinir.
   const run = () =>
-    deleteExpiredDemoUsers().catch((error: unknown) =>
-      console.error('[demo] eski demo hesapları silinemedi:', error),
+    Promise.all([deleteExpiredDemoUsers(), deleteStaleResets()]).catch((error: unknown) =>
+      console.error('[temizlik] eski kayıtlar silinemedi:', error),
     );
   void run();
   const timer = setInterval(run, 60 * 60 * 1000);

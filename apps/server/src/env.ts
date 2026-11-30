@@ -30,6 +30,15 @@ const envSchema = z
     // Daha az olursa herkes aynı sınırı paylaşır, daha fazla olursa sınır sahte başlıkla aşılır.
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).optional(),
     RENDER: z.string().optional(),
+    // "Şifremi unuttum" e-postaları için SMTP (ör. Gmail: smtp.gmail.com, 465, uygulama şifresi).
+    // Ayarlanmazsa canlıda şifre sıfırlama kapalı olur; yerelde bağlantı konsola yazılır.
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().positive().default(465),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    MAIL_FROM: z.string().optional(),
+    // E-postadaki bağlantının açacağı site; verilmezse CLIENT_ORIGIN'deki ilk adres.
+    APP_URL: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
@@ -48,11 +57,15 @@ const envSchema = z
       });
     }
   })
-  .transform(({ RENDER, TRUST_PROXY, CLIENT_ORIGIN, ...rest }) => ({
-    ...rest,
-    CLIENT_ORIGIN: CLIENT_ORIGIN.length > 0 ? CLIENT_ORIGIN : [DEFAULT_CLIENT_ORIGIN],
-    TRUST_PROXY: TRUST_PROXY ?? (RENDER ? RENDER_PROXY_HOPS : 0),
-  }));
+  .transform(({ RENDER, TRUST_PROXY, CLIENT_ORIGIN, APP_URL, ...rest }) => {
+    const origins = CLIENT_ORIGIN.length > 0 ? CLIENT_ORIGIN : [DEFAULT_CLIENT_ORIGIN];
+    return {
+      ...rest,
+      CLIENT_ORIGIN: origins,
+      TRUST_PROXY: TRUST_PROXY ?? (RENDER ? RENDER_PROXY_HOPS : 0),
+      APP_URL: (APP_URL || origins[0]!).replace(/\/+$/, ''),
+    };
+  });
 
 export type Env = z.output<typeof envSchema>;
 
