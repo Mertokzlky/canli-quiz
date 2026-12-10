@@ -1,5 +1,9 @@
 # Canlı Quiz
 
+[![CI](https://github.com/Mertokzlky/canli-quiz/actions/workflows/ci.yml/badge.svg)](https://github.com/Mertokzlky/canli-quiz/actions/workflows/ci.yml)
+[![Canlı demo](https://img.shields.io/badge/canl%C4%B1%20demo-canli--quiz.vercel.app-7c3aed)](https://canli-quiz.vercel.app)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue)](LICENSE)
+
 Gerçek zamanlı, çok oyunculu bir quiz platformu. Sunucu bir quiz başlatır, oyuncular telefonlarından
 6 haneli PIN ile katılır, sorular herkese aynı anda gider ve cevap hızına göre puan kazanılır.
 
@@ -9,6 +13,24 @@ sekmeden ya da telefondan açabilirsiniz.
 
 > Sunucu ücretsiz barındırmada çalıştığı için bir süredir kullanılmadıysa ilk açılış bir dakikayı
 > bulabilir; bu sırada sayfada "Sunucu uyanıyor" yazar.
+
+![Sunucu ekranında bir oyun: oyuncular avatarlarıyla katılır, soru açılır, cevaplar gelir ve sıralama çıkar](docs/ekran/oyun.gif)
+
+## Ekran görüntüleri
+
+| Lobi (projeksiyon ekranı)                                              | Cevap dağılımı                                                         |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![Büyük QR kod, PIN ve avatarlı oyuncular](docs/ekran/sunucu-lobi.jpg) | ![Doğru cevap ve şık başına cevap sayısı](docs/ekran/sunucu-cevap.jpg) |
+| **Podyum**                                                             | **Panel (koyu tema)**                                                  |
+| ![Oyun sonu podyumu ve sıralama](docs/ekran/sunucu-podyum.jpg)         | ![Quiz paneli koyu temada](docs/ekran/panel-koyu.jpg)                  |
+
+<p align="center">
+  <img src="docs/ekran/telefon.png" width="720" alt="Oyuncunun telefonu: avatar seçimi, soru ekranı ve doğru cevap" />
+  <br />
+  <sub>Oyuncunun telefonu: avatar seçimi, soru ve doğru cevap ekranı</sub>
+</p>
+
+> Görüntüler canlı sitede, demo hesabı ve sanal oyuncularla alınmıştır.
 
 ## Teknolojiler
 
@@ -119,6 +141,12 @@ sonuçları quiz silinse de kalır.
   adresi derlemede `VITE_SITE_URL`'den ya da Vercel'in verdiği alan adından alınır.
 - **Gizlilik sayfası:** hangi bilgilerin neden saklandığı `/gizlilik` adresinde anlatılır. Çerez,
   reklam ya da takip aracı yoktur.
+- **Sağlık kontrolü:** `/health` sunucunun ayakta olduğunu söyler ve veritabanına dokunmaz; Render
+  bunu birkaç saniyede bir yokladığı için veritabanı sorgusu olsaydı Neon hiç uyuyamaz, ücretsiz
+  işlem süresi boşa giderdi. Veritabanını da kontrol etmek için `/health/db` kullanılır (ulaşılamazsa
+  503 döner).
+- **Bağımlılık güncellemeleri:** Dependabot ayda bir küçük sürüm güncellemelerini tek bir PR'da
+  önerir; her PR CI'dan geçer. Büyük sürüm geçişleri kırıcı olabildiği için elle yapılır.
 
 ## Oyun motoru
 
