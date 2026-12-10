@@ -50,6 +50,12 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // Gövde sınırını (200 kB) aşan istek: sunucu hatası değil, istemcinin hatası.
+  if (err?.type === 'entity.too.large') {
+    res.status(413).json({ error: 'Gönderilen veri çok büyük' } satisfies ApiError);
+    return;
+  }
+
   if (isDatabaseUnavailable(err)) {
     console.error(
       'Veritabanına bağlanılamadı. Yerelde çalışıyorsanız "npm run db:start -w @canli-quiz/server" ile başlatın.',

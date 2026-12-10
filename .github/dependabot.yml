@@ -1,0 +1,28 @@
+# Bağımlılık güncellemeleri: ayda bir, küçük güncellemeler tek PR'da toplanır.
+# Büyük sürüm geçişleri (ör. Prisma 7) kırıcı değişiklik getirebildiği için önerilmez; elle yapılır.
+# Her PR CI'dan geçer; testler bozulursa birleştirilmez.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      kucuk-guncellemeler:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - '*'

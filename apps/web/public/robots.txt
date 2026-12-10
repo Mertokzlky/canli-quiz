@@ -1,0 +1,10 @@
+# Herkese açık sayfalar dizinlenebilir; giriş gerektiren ve oyun sayfaları dizinlenmez.
+User-agent: *
+Allow: /
+Disallow: /panel
+Disallow: /quiz/
+Disallow: /gecmis
+Disallow: /hesap
+Disallow: /sunucu/
+Disallow: /oyun/
+Disallow: /sifre-sifirla

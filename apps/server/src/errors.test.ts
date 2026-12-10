@@ -10,6 +10,14 @@ function run(err: unknown) {
 }
 
 describe('errorHandler', () => {
+  it('gövde sınırını aşan isteğe 500 değil 413 döner', () => {
+    const { status, body } = run(
+      Object.assign(new Error('too large'), { type: 'entity.too.large' }),
+    );
+    expect(status).toBe(413);
+    expect(body.error).toBe('Gönderilen veri çok büyük');
+  });
+
   it('veritabanına ulaşılamayınca 503 ve anlaşılır bir mesaj döner', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const err = new Prisma.PrismaClientInitializationError(
