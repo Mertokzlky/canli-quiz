@@ -1,4 +1,5 @@
 import type { Avatar } from './avatars';
+import type { ReactionCounts, ReactionEmoji } from './reactions';
 import type { Ack, GameClosedReason, HostView, PlayerView } from './types';
 
 /** İstemciden (sunucu ekranı veya oyuncu) backend'e giden olaylar. */
@@ -14,6 +15,8 @@ export interface ClientToServerEvents {
   'host:end': (payload: { pin: string }, ack: Ack) => void;
   /** Lobideki bir oyuncuyu (ör. uygunsuz takma ad) oyundan çıkarır. */
   'host:kick': (payload: { pin: string; playerId: string }, ack: Ack) => void;
+  /** Lobideki bot sayısını ayarlar (0: botların hepsi çıkar). */
+  'host:bots': (payload: { pin: string; count: number }, ack: Ack) => void;
 
   'player:join': (
     /** avatar gönderilmezse varsayılan avatar kullanılır (eski istemcilerle uyum için). */
@@ -23,11 +26,15 @@ export interface ClientToServerEvents {
   /** Bağlantısı kopan oyuncu, katılırken aldığı token ile kaldığı yere döner. */
   'player:rejoin': (payload: { pin: string; reconnectToken: string }, ack: Ack) => void;
   'player:answer': (payload: { pin: string; choiceId: string }, ack: Ack) => void;
+  /** Soru dışındaki ekranlarda sunucu ekranına emoji tepkisi gönderir. */
+  'player:react': (payload: { pin: string; emoji: ReactionEmoji }, ack: Ack) => void;
 }
 
 /** Backend'den istemcilere giden olaylar. */
 export interface ServerToClientEvents {
   'host:view': (view: HostView) => void;
+  /** Son gönderimden beri gelen tepkiler, toplu olarak. */
+  'host:reactions': (counts: ReactionCounts) => void;
   'player:view': (view: PlayerView) => void;
   'game:closed': (payload: { reason: GameClosedReason; message: string }) => void;
 }

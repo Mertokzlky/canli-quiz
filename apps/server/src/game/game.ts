@@ -4,6 +4,7 @@ import {
   cleanName,
   containsProfanity,
   DEFAULT_AVATAR,
+  MAX_BOTS_PER_GAME,
   MAX_PLAYERS_PER_GAME,
   NICKNAME_MAX_LENGTH,
   NICKNAME_MIN_LENGTH,
@@ -18,6 +19,8 @@ import {
   type QuestionStat,
   type RevealInfo,
 } from '@canli-quiz/shared';
+import { computeAwards, type AwardResult } from './awards';
+import { botChoice, botHurryMs, botThinkMs, createBot } from './bots';
 
 // Bu sınıf soket ve veritabanından bağımsızdır: sadece oyun kurallarını bilir.
 // Böylece tek başına, sahte saatle test edilebilir.
@@ -47,7 +50,11 @@ interface Player {
   score: number;
   streak: number;
   correctCount: number;
+  bestStreak: number;
+  fastestCorrectMs: number | null;
   lastResult: PlayerAnswerResult | null;
+  /** Botsa soruları bilme oranı (0-1); gerçek oyuncuda null. */
+  botSkill: number | null;
 }
 
 interface Answer {
@@ -90,6 +97,10 @@ export class Game {
   private questionEndsAt = 0;
   private answers = new Map<string, Answer>();
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** Bu soruda henüz cevap vermemiş botlar ve cevap zamanlayıcıları. */
+  private readonly botTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private botsHurried = false;
+  private awardResult: AwardResult = { awards: [], byPlayer: new Map() };
   /** Açıklanan her sorunun sonucu; oyun geçmişinde soru bazında istatistik için. */
   private readonly stats: QuestionStat[] = [];
   /**
@@ -104,6 +115,8 @@ export class Game {
     readonly hostUserId: string,
     /** Oyun durumu her değiştiğinde çağrılır; yayını yönetici yapar. */
     private readonly onChange: (game: Game, change: GameChange) => void,
+    /** Botların davranışı için; testlerde sabitlenebilir. */
+    private readonly random: () => number = Math.random,
   ) {
     if (quiz.questions.length === 0) throw new GameError('Bu quizde hiç soru yok');
   }
@@ -123,7 +136,10 @@ export class Game {
     avatar: Avatar = DEFAULT_AVATAR,
   ): { playerId: string; reconnectToken: string } {
     if (this._phase !== 'LOBBY') throw new GameError('Oyun başladı, artık katılınamaz');
-    if (this.players.size >= MAX_PLAYERS_PER_GAME) throw new GameError('Oyun dolu');
+    // Botlar gerçek oyuncuların yerini doldurmaz.
+    if (this.players.size - this.bots().length >= MAX_PLAYERS_PER_GAME) {
+      throw new GameError('Oyun dolu');
+    }
 
     const nickname = cleanName(rawNickname);
     if (nickname.length < NICKNAME_MIN_LENGTH || nickname.length > NICKNAME_MAX_LENGTH) {
@@ -131,26 +147,29 @@ export class Game {
     }
     // Görünen adı herkesin ekranına çıktığı için açık küfürler lobiye hiç girmez.
     if (containsProfanity(nickname)) throw new GameError(PROFANITY_MESSAGE);
-    const taken = [...this.players.values()].some(
-      (p) => p.nickname.toLocaleLowerCase('tr') === nickname.toLocaleLowerCase('tr'),
-    );
-    if (taken) throw new GameError('Bu takma ad alınmış, başka bir tane seçin');
+    if (this.isNicknameTaken(nickname))
+      throw new GameError('Bu takma ad alınmış, başka bir tane seçin');
 
-    const player: Player = {
-      id: randomUUID(),
-      nickname,
-      avatar: { emoji: avatar.emoji, color: avatar.color },
-      reconnectToken: randomBytes(24).toString('base64url'),
-      connected: true,
-      score: 0,
-      streak: 0,
-      correctCount: 0,
-      lastResult: null,
-    };
-    this.players.set(player.id, player);
-    this.board = null;
+    const player = this.insertPlayer(nickname, avatar, null);
     this.onChange(this, { type: 'roster' });
     return { playerId: player.id, reconnectToken: player.reconnectToken };
+  }
+
+  /** Lobideki bot sayısını ayarlar: eksikse ekler, fazlaysa son eklenenleri çıkarır. */
+  setBotCount(count: number) {
+    if (this._phase !== 'LOBBY') throw new GameError('Botlar sadece lobide değiştirilebilir');
+    if (!Number.isInteger(count) || count < 0 || count > MAX_BOTS_PER_GAME) {
+      throw new GameError(`En fazla ${MAX_BOTS_PER_GAME} bot eklenebilir`);
+    }
+    const current = this.bots();
+    if (current.length === count) return;
+    for (const bot of current.slice(count)) this.players.delete(bot.id);
+    for (let i = current.length; i < count; i++) {
+      const bot = createBot((name) => this.isNicknameTaken(name), this.random);
+      this.insertPlayer(bot.nickname, bot.avatar, bot.skill);
+    }
+    this.board = null;
+    this.onChange(this, { type: 'roster' });
   }
 
   /** Token doğruysa oyuncunun id'sini döner. */
@@ -174,9 +193,12 @@ export class Game {
     if (!player || player.connected === connected) return;
     player.connected = connected;
     // Cevap vermemiş son oyuncunun bağlantısı koptuysa süre bitmesi beklenmez.
-    if (!connected && this._phase === 'QUESTION' && this.everyoneAnswered()) {
-      this.reveal();
-      return;
+    if (!connected && this._phase === 'QUESTION') {
+      if (this.everyoneAnswered()) {
+        this.reveal();
+        return;
+      }
+      this.hurryBots();
     }
     this.onChange(this, { type: 'roster' });
   }
@@ -231,8 +253,12 @@ export class Game {
 
     this.answers.set(playerId, { choiceId, elapsedMs: now - this.questionStartedAt });
 
-    if (this.everyoneAnswered()) this.reveal();
-    else this.onChange(this, { type: 'answer', playerId });
+    if (this.everyoneAnswered()) {
+      this.reveal();
+      return;
+    }
+    this.hurryBots();
+    this.onChange(this, { type: 'answer', playerId });
   }
 
   dispose() {
@@ -254,11 +280,13 @@ export class Game {
         nickname: p.nickname,
         avatar: p.avatar,
         connected: p.connected,
+        isBot: p.botSkill !== null,
       })),
       question: this.publicQuestion(),
       answeredCount: this.answers.size,
       reveal: this._phase === 'REVEAL' ? this.revealInfo() : null,
       leaderboard: showBoard ? this.leaderboard().slice(0, HOST_LEADERBOARD_SIZE) : [],
+      awards: this.awardResult.awards,
     };
   }
 
@@ -287,15 +315,20 @@ export class Game {
       result: isReveal ? player.lastResult : null,
       correctChoiceId: isReveal ? this.correctChoiceId() : null,
       leaderboard: showBoard ? this.ranked().entries.slice(0, PLAYER_LEADERBOARD_SIZE) : [],
+      myAwards: this.awardResult.byPlayer.get(playerId) ?? [],
     };
   }
 
-  /** Oyun bitince veritabanına yazılacak sonuçlar. */
+  /**
+   * Oyun bitince veritabanına yazılacak sonuçlar. Botlar geçmişe yazılmaz; gerçek oyuncuların
+   * sırası da kendi aralarında yeniden hesaplanır.
+   */
   finalResults(): FinalResult[] {
-    return this.leaderboard().map((e) => ({
+    const humans = this.ranked().entries.filter((e) => !e.isBot);
+    return humans.map((e) => ({
       nickname: e.nickname,
       score: e.score,
-      rank: e.rank,
+      rank: 1 + humans.filter((other) => other.score > e.score).length,
       correctCount: this.players.get(e.playerId)?.correctCount ?? 0,
     }));
   }
@@ -328,6 +361,7 @@ export class Game {
         playerId: p.id,
         nickname: p.nickname,
         avatar: p.avatar,
+        isBot: p.botSkill !== null,
         score: p.score,
         rank,
       });
@@ -337,10 +371,82 @@ export class Game {
     return this.board;
   }
 
-  /** Bağlı oyuncuların hepsi cevap verdi mi? (Bağlı kimse kalmadıysa süre beklenir.) */
+  private insertPlayer(nickname: string, avatar: Avatar, botSkill: number | null): Player {
+    const player: Player = {
+      id: randomUUID(),
+      nickname,
+      avatar: { emoji: avatar.emoji, color: avatar.color },
+      reconnectToken: randomBytes(24).toString('base64url'),
+      connected: true,
+      score: 0,
+      streak: 0,
+      correctCount: 0,
+      bestStreak: 0,
+      fastestCorrectMs: null,
+      lastResult: null,
+      botSkill,
+    };
+    this.players.set(player.id, player);
+    this.board = null;
+    return player;
+  }
+
+  private isNicknameTaken(nickname: string): boolean {
+    const wanted = nickname.toLocaleLowerCase('tr');
+    return [...this.players.values()].some((p) => p.nickname.toLocaleLowerCase('tr') === wanted);
+  }
+
+  private bots(): Player[] {
+    return [...this.players.values()].filter((p) => p.botSkill !== null);
+  }
+
+  /**
+   * Bağlı gerçek oyuncuların hepsi cevap verdi mi? Bağlı kimse kalmadıysa süre beklenir.
+   * Sadece botlardan oluşan bir oyunda beklenecek gerçek oyuncu yoktur.
+   */
+  private humansAnswered(): boolean {
+    let humans = 0;
+    let connected = 0;
+    for (const p of this.players.values()) {
+      if (p.botSkill !== null) continue;
+      humans += 1;
+      if (!p.connected) continue;
+      connected += 1;
+      if (!this.answers.has(p.id)) return false;
+    }
+    return humans === 0 || connected > 0;
+  }
+
   private everyoneAnswered(): boolean {
-    const connected = [...this.players.values()].filter((p) => p.connected);
-    return connected.length > 0 && connected.every((p) => this.answers.has(p.id));
+    return this.botTimers.size === 0 && this.humansAnswered();
+  }
+
+  /** Botlar soruya farklı hızlarda cevap verir. */
+  private scheduleBots(limitMs: number) {
+    this.botsHurried = false;
+    for (const bot of this.bots()) this.scheduleBot(bot, botThinkMs(limitMs, this.random));
+  }
+
+  /** Gerçek oyuncuların hepsi cevapladıysa kalan botlar beklenmez, hemen cevap verirler. */
+  private hurryBots() {
+    if (this.botsHurried || this.botTimers.size === 0) return;
+    const hasHumans = this.players.size > this.bots().length;
+    if (!hasHumans || !this.humansAnswered()) return;
+    this.botsHurried = true;
+    for (const bot of this.bots()) {
+      if (this.botTimers.has(bot.id)) this.scheduleBot(bot, botHurryMs(this.random));
+    }
+  }
+
+  private scheduleBot(bot: Player, delayMs: number) {
+    clearTimeout(this.botTimers.get(bot.id));
+    const timer = setTimeout(() => {
+      this.botTimers.delete(bot.id);
+      // Süre tam dolarken gecikmiş bir zamanlayıcı: soruyu zaten süre sayacı kapatır.
+      if (this._phase !== 'QUESTION' || Date.now() > this.questionEndsAt) return;
+      this.answer(bot.id, botChoice(this.currentQuestion.choices, bot.botSkill ?? 0, this.random));
+    }, delayMs);
+    this.botTimers.set(bot.id, timer);
   }
 
   private emit() {
@@ -368,6 +474,7 @@ export class Game {
 
     this.clearTimer();
     this.timer = setTimeout(() => this.reveal(), limitMs);
+    this.scheduleBots(limitMs);
     this.setPhase('QUESTION');
   }
 
@@ -379,12 +486,15 @@ export class Game {
     const correctId = this.correctChoiceId();
     const timeLimitMs = question.timeLimitSec * 1000;
 
-    const correctAnswers = [...this.answers.values()].filter((a) => a.choiceId === correctId);
+    // Botlar soru istatistiklerine katılmaz: "en zor soru" gerçek oyuncuları anlatmalı.
+    const humans = [...this.players.values()].filter((p) => p.botSkill === null);
+    const humanAnswers = humans.flatMap((p) => this.answers.get(p.id) ?? []);
+    const correctAnswers = humanAnswers.filter((a) => a.choiceId === correctId);
     this.stats.push({
       text: question.text,
       correctChoice: question.choices.find((c) => c.id === correctId)?.text ?? '',
-      playerCount: this.players.size,
-      answered: this.answers.size,
+      playerCount: humans.length,
+      answered: humanAnswers.length,
       correct: correctAnswers.length,
       avgCorrectMs:
         correctAnswers.length === 0
@@ -406,7 +516,11 @@ export class Game {
       });
       player.score += points;
       player.streak = streak;
-      if (correct) player.correctCount += 1;
+      player.bestStreak = Math.max(player.bestStreak, streak);
+      if (answer && correct) {
+        player.correctCount += 1;
+        player.fastestCorrectMs = Math.min(player.fastestCorrectMs ?? Infinity, answer.elapsedMs);
+      }
       player.lastResult = {
         answered: !!answer,
         correct,
@@ -422,6 +536,11 @@ export class Game {
   private finish() {
     this.clearTimer();
     this.endedAt = new Date();
+    this.awardResult = computeAwards(
+      this.ranked().entries,
+      (id) => this.players.get(id)!,
+      this.stats.length,
+    );
     this.setPhase('ENDED');
   }
 
@@ -433,6 +552,8 @@ export class Game {
   private clearTimer() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    for (const timer of this.botTimers.values()) clearTimeout(timer);
+    this.botTimers.clear();
   }
 
   private correctChoiceId(): string {

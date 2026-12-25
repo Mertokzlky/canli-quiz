@@ -16,8 +16,10 @@ import {
   initialAvatar,
   rememberAvatar,
 } from '../components/AvatarPicker';
+import { MyAwards } from '../components/Awards';
 import { ChoiceShape } from '../components/ChoiceShape';
 import { QuestionImage } from '../components/QuestionImage';
+import { ReactionBar } from '../components/Reactions';
 import {
   CenteredMessage,
   CountdownBadge,
@@ -247,6 +249,9 @@ function PlayerScreen({ view }: { view: PlayerView }) {
           </p>
           <Leaderboard entries={view.leaderboard} highlightId={view.me.id} />
           <p className="text-brand-100">Sonraki soru birazdan...</p>
+          <div className="mt-auto">
+            <ReactionBar pin={view.pin} />
+          </div>
         </div>
       );
     case 'ENDED':
@@ -263,7 +268,10 @@ function PlayerScreen({ view }: { view: PlayerView }) {
               {view.me.score.toLocaleString('tr-TR')} puanla {view.playerCount} oyuncu arasında
             </p>
           </CenteredMessage>
+          {/* Site, sunucudan birkaç dakika önce güncellenmiş olabilir; o sırada alan gelmez. */}
+          <MyAwards awards={view.myAwards ?? []} />
           <Leaderboard entries={view.leaderboard} highlightId={view.me.id} />
+          <ReactionBar pin={view.pin} />
           <Link to="/" className={stageButtonClass}>
             Ana sayfaya dön
           </Link>
@@ -402,6 +410,9 @@ function ResultScreen({ view }: { view: PlayerView }) {
       <p className="font-medium text-white/85">
         Toplam: {result.totalScore.toLocaleString('tr-TR')} puan · {view.me.rank}. sıra
       </p>
+      <div className="mt-6">
+        <ReactionBar pin={view.pin} />
+      </div>
     </div>
   );
 }

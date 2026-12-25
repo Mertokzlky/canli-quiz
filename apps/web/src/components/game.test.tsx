@@ -4,13 +4,14 @@ import { CountdownBadge, Leaderboard } from './game';
 
 const avatar = { emoji: '🦊', color: 'violet' } as const;
 const entries = [
-  { playerId: 'a', nickname: 'Ayşe', avatar, score: 2400, rank: 1 },
-  { playerId: 'b', nickname: 'Mehmet', avatar, score: 1800, rank: 2 },
-  { playerId: 'c', nickname: 'Can', avatar, score: 1800, rank: 2 },
+  { playerId: 'a', nickname: 'Ayşe', avatar, isBot: false, score: 2400, rank: 1 },
+  { playerId: 'b', nickname: 'Mehmet', avatar, isBot: false, score: 1800, rank: 2 },
+  { playerId: 'c', nickname: 'Can', avatar, isBot: false, score: 1800, rank: 2 },
   {
     playerId: 'd',
     nickname: 'Zeynep',
     avatar: { emoji: '🐼', color: 'emerald' } as const,
+    isBot: true,
     score: 900,
     rank: 4,
   },
@@ -29,6 +30,9 @@ describe('Leaderboard', () => {
     expect(within(rows[0]!).getByText('2.400')).toBeTruthy();
     // Oyuncunun seçtiği avatar adının yanında görünür.
     expect(within(rows[3]!).getByText('🐼')).toBeTruthy();
+    // Sadece botun yanında bot işareti vardır.
+    expect(screen.getAllByRole('img', { name: 'Bot' })).toHaveLength(1);
+    expect(within(rows[3]!).getByRole('img', { name: 'Bot' })).toBeTruthy();
   });
 });
 

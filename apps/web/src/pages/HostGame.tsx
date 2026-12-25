@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useParams } from 'react-router';
-import type { HostView } from '@canli-quiz/shared';
+import { BOTS_PER_CLICK, MAX_BOTS_PER_GAME, type HostView } from '@canli-quiz/shared';
 import { Avatar } from '../components/Avatar';
+import { AwardCards } from '../components/Awards';
 import { JoinQrCode } from '../components/JoinQrCode';
 import { ChoiceShape } from '../components/ChoiceShape';
 import { QuestionImage } from '../components/QuestionImage';
+import { ReactionOverlay } from '../components/Reactions';
 import {
+  BotTag,
   CenteredMessage,
   CountdownBadge,
   DoublePointsBadge,
@@ -86,6 +89,14 @@ export function HostGamePage() {
     setError(res.ok ? null : res.error);
   }
 
+  async function setBots(count: number) {
+    if (!view) return;
+    setBusy(true);
+    const res = await request('host:bots', { pin: view.pin, count });
+    setBusy(false);
+    setError(res.ok ? null : res.error);
+  }
+
   function newGame() {
     sessionValue.set(hostKey(quizId), null);
     setView(null);
@@ -110,6 +121,7 @@ export function HostGamePage() {
 
   return (
     <GameShell>
+      <ReactionOverlay />
       <header className="mb-6 flex items-center justify-between gap-4 text-sm text-brand-100">
         <span className="flex min-w-0 items-center gap-2.5">
           <LogoMark size={30} />
@@ -153,7 +165,13 @@ export function HostGamePage() {
           transition={{ duration: 0.25 }}
         >
           {view.phase === 'LOBBY' && (
-            <Lobby view={view} busy={busy} onStart={() => act('host:start')} onKick={kick} />
+            <Lobby
+              view={view}
+              busy={busy}
+              onStart={() => act('host:start')}
+              onKick={kick}
+              onSetBots={setBots}
+            />
           )}
           {(view.phase === 'QUESTION' || view.phase === 'REVEAL') && (
             <QuestionScreen view={view} busy={busy} onNext={() => act('host:next')} />
@@ -181,14 +199,17 @@ function Lobby({
   busy,
   onStart,
   onKick,
+  onSetBots,
 }: {
   view: HostView;
   busy: boolean;
   onStart: () => void;
   onKick: (playerId: string) => void;
+  onSetBots: (count: number) => void;
 }) {
   const joinUrl = `${window.location.origin}/oyun/${view.pin}`;
   const connected = view.players.filter((p) => p.connected).length;
+  const bots = view.players.filter((p) => p.isBot).length;
   return (
     <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
       {/* Katılma bilgisi: projeksiyonda uzaktan okunabilsin diye büyük. */}
@@ -276,6 +297,7 @@ function Lobby({
                   >
                     <Avatar avatar={p.avatar} size="sm" />
                     <span className="max-w-[12rem] truncate">{p.nickname}</span>
+                    {p.isBot && <BotTag />}
                     <button
                       type="button"
                       onClick={() => onKick(p.id)}
@@ -294,6 +316,35 @@ function Lobby({
             </p>
           </>
         )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-4">
+          <p className="min-w-48 flex-1 text-sm text-brand-100">
+            Tek başınaysanız bot ekleyip oyunu deneyebilirsiniz. Botlar oyun geçmişine yazılmaz.
+          </p>
+          <div className="flex gap-2">
+            {bots > 0 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onSetBots(0)}
+                className="rounded-xl px-3 py-2 text-sm font-semibold ring-1 ring-white/25 transition hover:bg-white/10 disabled:opacity-50"
+              >
+                Botları çıkar
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy || bots >= MAX_BOTS_PER_GAME}
+              onClick={() => onSetBots(Math.min(MAX_BOTS_PER_GAME, bots + BOTS_PER_CLICK))}
+              className="rounded-xl bg-white/15 px-3 py-2 text-sm font-bold ring-1 ring-white/25 transition hover:bg-white/25 disabled:opacity-50"
+            >
+              <span aria-hidden>🤖</span>{' '}
+              {bots >= MAX_BOTS_PER_GAME
+                ? `En fazla ${MAX_BOTS_PER_GAME} bot`
+                : `${Math.min(BOTS_PER_CLICK, MAX_BOTS_PER_GAME - bots)} bot ekle`}
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   );
@@ -478,8 +529,9 @@ function Final({ view, onNewGame }: { view: HostView; onNewGame: () => void }) {
                   transition={{ delay: delay + 0.4 }}
                 >
                   <Avatar avatar={entry.avatar} size="lg" className="mb-2 shadow-xl" />
-                  <span className="w-full truncate text-center text-lg font-bold">
-                    {entry.nickname}
+                  <span className="flex w-full items-center justify-center gap-1 text-lg font-bold">
+                    <span className="truncate">{entry.nickname}</span>
+                    {entry.isBot && <BotTag />}
                   </span>
                   <span className="text-sm text-brand-100 tabular-nums">
                     {entry.score.toLocaleString('tr-TR')}
@@ -498,6 +550,9 @@ function Final({ view, onNewGame }: { view: HostView; onNewGame: () => void }) {
           )}
         </div>
       )}
+
+      {/* Site, sunucudan birkaç dakika önce güncellenmiş olabilir; o sırada alan gelmez. */}
+      <AwardCards awards={view.awards ?? []} />
 
       {view.leaderboard.length > 3 && (
         <div className="w-full max-w-2xl">

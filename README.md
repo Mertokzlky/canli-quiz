@@ -22,7 +22,7 @@ sekmeden ya da telefondan açabilirsiniz.
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | ![Büyük QR kod, PIN ve avatarlı oyuncular](docs/ekran/sunucu-lobi.jpg) | ![Doğru cevap ve şık başına cevap sayısı](docs/ekran/sunucu-cevap.jpg) |
 | **Podyum**                                                             | **Panel (koyu tema)**                                                  |
-| ![Oyun sonu podyumu ve sıralama](docs/ekran/sunucu-podyum.jpg)         | ![Quiz paneli koyu temada](docs/ekran/panel-koyu.jpg)                  |
+| ![Oyun sonu podyumu ve günün enleri](docs/ekran/sunucu-podyum.jpg)     | ![Quiz paneli koyu temada](docs/ekran/panel-koyu.jpg)                  |
 
 <p align="center">
   <img src="docs/ekran/telefon.png" width="720" alt="Oyuncunun telefonu: avatar seçimi, soru ekranı ve doğru cevap" />
@@ -108,6 +108,15 @@ sonuçları quiz silinse de kalır.
   zaten koyu olduğu için etkilenmez.
 - **Projeksiyon lobisi:** sunucu ekranındaki lobi uzaktan okunabilecek şekilde büyük QR kod ve
   rakam rakam PIN gösterir; katılan oyuncular avatarlarıyla canlı olarak belirir.
+- **Bot oyuncular:** lobiye tek tıkla 5, toplamda en fazla 10 bot eklenir; siteyi tek başına gezen
+  biri de cevapların gelişini, sıralamayı ve podyumu görebilir. Botların bilgi seviyesi ve hızı
+  farklıdır, adlarının yanında 🤖 işareti vardır. Gerçek oyuncuların hepsi cevap verince kalan
+  botlar beklenmez. Botlar oyun geçmişine ve soru istatistiklerine yazılmaz.
+- **Günün enleri:** podyumun altında ödül kartları çıkar: ⚡ en hızlı doğru cevap, 🔥 en uzun seri,
+  🎯 hiç yanlış yapmayan. Kazanan oyuncu ödülünü kendi telefonunda da görür.
+- **Emoji tepkileri:** cevap, sıralama ve sonuç ekranlarında oyuncular telefondan 👏 😂 😱 🔥 😭 ❤️
+  gönderir, tepkiler büyük ekranda uçuşur. Sunucu sadece bu altı emojiyi kabul eder, oyuncu başına
+  sınır uygular ve tepkileri toplu gönderir; soru sırasında tepkiler kapalıdır.
 - **QR kod ile katılım:** lobide gösterilen QR kod oyuncuyu doğrudan takma ad ekranına götürür.
   Kod tarayıcıda üretilir; bağlantı hiçbir dış servise gönderilmez.
 - **Küfür filtresi:** açık küfür içeren takma adlar ve görünen adlar baştan reddedilir.
@@ -172,20 +181,23 @@ sonuçları quiz silinse de kalır.
 
 ## Socket olayları
 
-| Olay            | Yön              | Açıklama                                                  |
-| --------------- | ---------------- | --------------------------------------------------------- |
-| `host:create`   | Sunucu → backend | Giriş yapmış kullanıcı oyun açar, PIN döner               |
-| `host:rejoin`   | Sunucu → backend | Yenilenen sunucu ekranı oyununa döner                     |
-| `host:start`    | Sunucu → backend | Oyun başlar                                               |
-| `host:next`     | Sunucu → backend | Sonraki aşama (soru sırasında: cevabı göster)             |
-| `host:kick`     | Sunucu → backend | Lobideki bir oyuncuyu çıkarır                             |
-| `host:end`      | Sunucu → backend | Oyunu erkenden bitirir                                    |
-| `player:join`   | Oyuncu → backend | PIN ve takma adla katılım, yeniden bağlanma token'ı döner |
-| `player:rejoin` | Oyuncu → backend | Token ile kaldığı yere dönüş                              |
-| `player:answer` | Oyuncu → backend | Cevap gönderilir                                          |
-| `host:view`     | Backend → sunucu | Sunucu ekranının tam görünümü                             |
-| `player:view`   | Backend → oyuncu | Oyuncunun kendi görünümü                                  |
-| `game:closed`   | Backend → oyuncu | Oyun kapandı veya oyuncu çıkarıldı                        |
+| Olay             | Yön              | Açıklama                                                  |
+| ---------------- | ---------------- | --------------------------------------------------------- |
+| `host:create`    | Sunucu → backend | Giriş yapmış kullanıcı oyun açar, PIN döner               |
+| `host:rejoin`    | Sunucu → backend | Yenilenen sunucu ekranı oyununa döner                     |
+| `host:start`     | Sunucu → backend | Oyun başlar                                               |
+| `host:next`      | Sunucu → backend | Sonraki aşama (soru sırasında: cevabı göster)             |
+| `host:kick`      | Sunucu → backend | Lobideki bir oyuncuyu çıkarır                             |
+| `host:bots`      | Sunucu → backend | Lobideki bot sayısını ayarlar (0: hepsini çıkarır)        |
+| `host:end`       | Sunucu → backend | Oyunu erkenden bitirir                                    |
+| `player:join`    | Oyuncu → backend | PIN ve takma adla katılım, yeniden bağlanma token'ı döner |
+| `player:rejoin`  | Oyuncu → backend | Token ile kaldığı yere dönüş                              |
+| `player:answer`  | Oyuncu → backend | Cevap gönderilir                                          |
+| `player:react`   | Oyuncu → backend | Emoji tepkisi gönderilir                                  |
+| `host:view`      | Backend → sunucu | Sunucu ekranının tam görünümü                             |
+| `host:reactions` | Backend → sunucu | Son tepkilerin emoji başına toplu sayıları                |
+| `player:view`    | Backend → oyuncu | Oyuncunun kendi görünümü                                  |
+| `game:closed`    | Backend → oyuncu | Oyun kapandı veya oyuncu çıkarıldı                        |
 
 Tipler: [`packages/shared/src/events.ts`](packages/shared/src/events.ts),
 [`packages/shared/src/types.ts`](packages/shared/src/types.ts)

@@ -2,6 +2,7 @@ export * from './api';
 export * from './avatars';
 export * from './constants';
 export * from './profanity';
+export * from './reactions';
 export * from './events';
 export * from './schemas';
 export * from './scoring';

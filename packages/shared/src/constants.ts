@@ -16,6 +16,10 @@ export const QUICK_QUIZ_KEEP = 10;
 /** Bir oyuna katılabilecek en fazla oyuncu sayısı. */
 export const MAX_PLAYERS_PER_GAME = 500;
 
+/** Lobiye eklenebilecek en fazla bot sayısı ve "bot ekle" butonunun bir seferde eklediği sayı. */
+export const MAX_BOTS_PER_GAME = 10;
+export const BOTS_PER_CLICK = 5;
+
 /** Doğru cevabın alabileceği en yüksek taban puan. */
 export const MAX_BASE_POINTS = 1000;
 

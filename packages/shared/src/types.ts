@@ -11,6 +11,7 @@ export interface PlayerSummary {
   nickname: string;
   avatar: Avatar;
   connected: boolean;
+  isBot: boolean;
 }
 
 /** Oyunculara gönderilen soru. Doğru cevap bilgisi bilerek yoktur. */
@@ -45,9 +46,27 @@ export interface LeaderboardEntry {
   playerId: string;
   nickname: string;
   avatar: Avatar;
+  isBot: boolean;
   score: number;
   /** Eşit puanlı oyuncular aynı sırayı paylaşır (1, 2, 2, 4). */
   rank: number;
+}
+
+/**
+ * Oyun sonunda verilen ödüller ("Günün enleri"):
+ * - `fastest`: en hızlı doğru cevap (`value`: ms)
+ * - `streak`: en uzun doğru serisi (`value`: soru sayısı)
+ * - `perfect`: açıklanan bütün soruları doğru bilenler (`value`: soru sayısı)
+ */
+export type AwardType = 'fastest' | 'streak' | 'perfect';
+
+export interface Award {
+  type: AwardType;
+  value: number;
+  /** Ödülü paylaşanlardan ekranda gösterilecek ilk birkaçı (sıralamadaki yerlerine göre). */
+  winners: { playerId: string; nickname: string; avatar: Avatar; isBot: boolean }[];
+  /** Ödülü paylaşan toplam oyuncu sayısı. */
+  winnerCount: number;
 }
 
 /**
@@ -68,6 +87,8 @@ export interface HostView {
   reveal: RevealInfo | null;
   /** LEADERBOARD ve ENDED aşamalarında ilk 10 oyuncu. */
   leaderboard: LeaderboardEntry[];
+  /** ENDED aşamasında ödüller; kazananı olmayan ödül listede yer almaz. */
+  awards: Award[];
 }
 
 /** Bir oyuncunun kendi ekranında gördüğü her şey. */
@@ -86,6 +107,8 @@ export interface PlayerView {
   correctChoiceId: string | null;
   /** LEADERBOARD ve ENDED aşamalarında ilk 5 oyuncu. */
   leaderboard: LeaderboardEntry[];
+  /** ENDED aşamasında bu oyuncunun kazandığı ödüller. */
+  myAwards: Pick<Award, 'type' | 'value'>[];
 }
 
 export type GameClosedReason = 'host-left' | 'kicked';

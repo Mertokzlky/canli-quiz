@@ -58,7 +58,10 @@ export function Leaderboard({
               {MEDALS[e.rank - 1] ?? e.rank}
             </span>
             <Avatar avatar={e.avatar} size="sm" className={me ? 'ring-brand-100' : ''} />
-            <span className="min-w-0 flex-1 truncate">{e.nickname}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="truncate">{e.nickname}</span>
+              {e.isBot && <BotTag />}
+            </span>
             <span className="tabular-nums">{e.score.toLocaleString('tr-TR')}</span>
           </motion.li>
         );
@@ -130,6 +133,15 @@ export function SoundToggle() {
     >
       <span aria-hidden>{enabled ? '🔊' : '🔇'}</span>
     </button>
+  );
+}
+
+/** Botların adının yanındaki işaret; gerçek oyuncularla karışmasınlar. */
+export function BotTag() {
+  return (
+    <span role="img" aria-label="Bot" title="Bot" className="shrink-0 text-base leading-none">
+      🤖
+    </span>
   );
 }
 

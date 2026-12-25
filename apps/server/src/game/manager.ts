@@ -2,11 +2,15 @@ import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
   avatarSchema,
+  MAX_BOTS_PER_GAME,
   NICKNAME_MAX_LENGTH,
   PIN_LENGTH,
+  REACTION_EMOJIS,
   type Ack,
   type AckResponse,
   type ClientToServerEvents,
+  type GamePhase,
+  type ReactionCounts,
   type ServerToClientEvents,
 } from '@canli-quiz/shared';
 import type { Prisma } from '@prisma/client';
@@ -41,6 +45,9 @@ interface GameEntry {
   pendingPlayers: boolean;
   batchTimer: ReturnType<typeof setTimeout> | null;
   lastBatchAt: number;
+  /** Sunucu ekranına toplu gönderilmeyi bekleyen emoji tepkileri. */
+  reactions: ReactionCounts;
+  reactionTimer: ReturnType<typeof setTimeout> | null;
 }
 
 export interface GameManagerOptions {
@@ -71,7 +78,12 @@ const DEFAULT_LIMITS = {
   joinsPerIp: 120,
   /** Aynı IP'den dakikada en fazla hatalı PIN (PIN tahmin etmeye karşı). */
   badPinsPerIp: 20,
+  /** Bir oyuncunun 10 saniyede gönderebileceği emoji tepkisi. */
+  reactionsPerPlayer: 15,
 };
+
+/** Tepkilere açık aşamalar; soru sırasında dikkat dağıtmasın diye kapalıdır. */
+const REACTION_PHASES: readonly GamePhase[] = ['REVEAL', 'LEADERBOARD', 'ENDED'];
 
 const TOO_MANY = 'Çok fazla istek gönderdiniz, lütfen biraz bekleyip tekrar deneyin';
 
@@ -89,6 +101,8 @@ const schemas = {
   rejoin: z.object({ pin: pinSchema, reconnectToken: z.string().min(1).max(100) }),
   kick: z.object({ pin: pinSchema, playerId: idSchema }),
   answer: z.object({ pin: pinSchema, choiceId: idSchema }),
+  bots: z.object({ pin: pinSchema, count: z.int().min(0).max(MAX_BOTS_PER_GAME) }),
+  react: z.object({ pin: pinSchema, emoji: z.enum(REACTION_EMOJIS, 'Geçersiz tepki') }),
 };
 
 /**
@@ -126,6 +140,7 @@ export class GameManager {
   private readonly socketEvents: RateLimiter;
   private readonly joins: RateLimiter;
   private readonly badPins: RateLimiter;
+  private readonly reactions: RateLimiter;
 
   constructor(
     private readonly io: QuizServer,
@@ -138,6 +153,7 @@ export class GameManager {
     this.socketEvents = new RateLimiter(limits.eventsPerSocket, 10_000);
     this.joins = new RateLimiter(limits.joinsPerIp, 60_000);
     this.badPins = new RateLimiter(limits.badPinsPerIp, 60_000);
+    this.reactions = new RateLimiter(limits.reactionsPerPlayer, 10_000);
   }
 
   get activeGameCount() {
@@ -173,6 +189,8 @@ export class GameManager {
           pendingPlayers: false,
           batchTimer: null,
           lastBatchAt: 0,
+          reactions: {},
+          reactionTimer: null,
         };
         this.games.set(pin, entry);
         Object.assign(socket.data, { pin, isHost: true, playerId: undefined });
@@ -239,6 +257,14 @@ export class GameManager {
     );
 
     socket.on(
+      'host:bots',
+      handler(schemas.bots, ({ pin, count }) => {
+        this.hostGame(socket, pin).setBotCount(count);
+        return undefined;
+      }),
+    );
+
+    socket.on(
       'player:join',
       handler(schemas.join, ({ pin, nickname, avatar }) => {
         if (!this.joins.take(this.ipOf(socket))) throw new GameError(TOO_MANY);
@@ -277,16 +303,22 @@ export class GameManager {
     socket.on(
       'player:answer',
       handler(schemas.answer, ({ pin, choiceId }) => {
-        const entry = this.getEntry(pin);
-        const playerId = socket.data.playerId;
-        if (
-          socket.data.pin !== pin ||
-          !playerId ||
-          entry.playerSockets.get(playerId) !== socket.id
-        ) {
-          throw new GameError('Bu oyunda oyuncu değilsiniz');
-        }
+        const { entry, playerId } = this.playerGame(socket, pin);
         entry.game.answer(playerId, choiceId);
+        return undefined;
+      }),
+    );
+
+    socket.on(
+      'player:react',
+      handler(schemas.react, ({ pin, emoji }) => {
+        const { entry, playerId } = this.playerGame(socket, pin);
+        if (!REACTION_PHASES.includes(entry.game.phase)) {
+          throw new GameError('Şu an tepki gönderilemez');
+        }
+        if (!this.reactions.take(playerId)) throw new GameError(TOO_MANY);
+        entry.reactions[emoji] = (entry.reactions[emoji] ?? 0) + 1;
+        this.queueReactions(entry);
         return undefined;
       }),
     );
@@ -340,6 +372,15 @@ export class GameManager {
     const entry = this.getEntry(pin);
     if (entry.hostSocketId !== socket.id) throw new GameError('Bu oyunun sunucusu değilsiniz');
     return entry.game;
+  }
+
+  private playerGame(socket: QuizSocket, pin: string): { entry: GameEntry; playerId: string } {
+    const entry = this.getEntry(pin);
+    const playerId = socket.data.playerId;
+    if (socket.data.pin !== pin || !playerId || entry.playerSockets.get(playerId) !== socket.id) {
+      throw new GameError('Bu oyunda oyuncu değilsiniz');
+    }
+    return { entry, playerId };
   }
 
   private async loadQuiz(quizId: string, userId: string): Promise<GameQuiz> {
@@ -464,6 +505,16 @@ export class GameManager {
     entry.pendingPlayers = false;
   }
 
+  /** Kalabalıkta her tepki ayrı mesaj olmasın diye kısa bir süre biriktirilip toplu gönderilir. */
+  private queueReactions(entry: GameEntry) {
+    entry.reactionTimer ??= setTimeout(() => {
+      entry.reactionTimer = null;
+      const counts = entry.reactions;
+      entry.reactions = {};
+      if (entry.hostSocketId) this.io.to(entry.hostSocketId).emit('host:reactions', counts);
+    }, this.batchIntervalMs);
+  }
+
   private sendViews(entry: GameEntry, parts: { host: boolean; players: boolean }) {
     if (parts.host && entry.hostSocketId) {
       this.io.to(entry.hostSocketId).emit('host:view', entry.game.hostView());
@@ -475,8 +526,10 @@ export class GameManager {
 
   private sendPlayerView(entry: GameEntry, playerId: string) {
     const socketId = entry.playerSockets.get(playerId);
+    // Botların ve bağlantısı kopmuş oyuncuların soketi yoktur.
+    if (!socketId) return;
     const view = entry.game.playerView(playerId);
-    if (socketId && view) this.io.to(socketId).emit('player:view', view);
+    if (view) this.io.to(socketId).emit('player:view', view);
   }
 
   private scheduleCleanup(pin: string, delayMs: number, reason?: 'host-left') {
@@ -513,6 +566,7 @@ export class GameManager {
     if (!entry) return;
     this.cancelCleanup(entry);
     this.cancelBatch(entry);
+    if (entry.reactionTimer) clearTimeout(entry.reactionTimer);
     entry.game.dispose();
     this.games.delete(pin);
   }

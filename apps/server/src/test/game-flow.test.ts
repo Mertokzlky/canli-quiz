@@ -3,13 +3,14 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { io as connect, type Socket } from 'socket.io-client';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type {
   AckResponse,
   ClientToServerEvents,
   HostView,
   PlayerView,
   QuizInput,
+  ReactionCounts,
   ServerToClientEvents,
 } from '@canli-quiz/shared';
 import { createApp } from '../app';
@@ -485,6 +486,64 @@ describe('canlı oyun akışı', () => {
       ok: true,
     });
     expect((await lobby).players.map((p) => p.nickname)).toEqual(['Ayşe', 'Mehmet']);
+  });
+
+  it('tepkiler soru dışında, sınırlı ve toplu olarak sunucu ekranına gider', async () => {
+    const host = await client(token);
+    const created = await emit<{ pin: string }>(host, 'host:create', { quizId });
+    const pin = (created as { data: { pin: string } }).data.pin;
+    const player = await client();
+    await emit(player, 'player:join', { pin, nickname: 'Ayşe' });
+    const react = (emoji: string, from = player) => emit(from, 'player:react', { pin, emoji });
+
+    const received: ReactionCounts[] = [];
+    host.on('host:reactions', (counts) => received.push(counts));
+
+    expect(await react('👏')).toEqual({ ok: false, error: 'Şu an tepki gönderilemez' });
+    await emit(host, 'host:start', { pin });
+    expect(await react('👏')).toEqual({ ok: false, error: 'Şu an tepki gönderilemez' });
+    await emit(host, 'host:next', { pin });
+
+    // Listede olmayan bir içerik ekrana gönderilemez; oyunda olmayan biri de gönderemez.
+    expect(await react('merhaba')).toEqual({ ok: false, error: 'Geçersiz tepki' });
+    expect(await react('👏', await client())).toMatchObject({ ok: false });
+
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => react(i % 2 ? '😂' : '👏')),
+    );
+    expect(results.filter((r) => r.ok)).toHaveLength(15);
+    await vi.waitFor(() => {
+      const total = (e: '👏' | '😂') => received.reduce((sum, c) => sum + (c[e] ?? 0), 0);
+      expect(total('👏') + total('😂')).toBe(15);
+    });
+    expect(received.length).toBeLessThanOrEqual(2);
+    await emit(host, 'host:end', { pin });
+  });
+
+  it('botları sadece oyunun sunucusu ekler; botlar oyun geçmişine yazılmaz', async () => {
+    const host = await client(token);
+    const created = await emit<{ pin: string }>(host, 'host:create', { quizId });
+    const pin = (created as { data: { pin: string } }).data.pin;
+    const player = await client();
+    await emit(player, 'player:join', { pin, nickname: 'Tek Oyuncu' });
+
+    expect(await emit(player, 'host:bots', { pin, count: 5 })).toMatchObject({ ok: false });
+    expect(await emit(host, 'host:bots', { pin, count: 11 })).toMatchObject({ ok: false });
+    const lobby = waitForView<HostView>(host, 'host:view', (v) => v.players.length === 6);
+    expect(await emit(host, 'host:bots', { pin, count: 5 })).toMatchObject({ ok: true });
+    expect((await lobby).players.filter((p) => p.isBot)).toHaveLength(5);
+
+    await emit(host, 'host:start', { pin });
+    await emit(host, 'host:next', { pin });
+    await emit(host, 'host:end', { pin });
+    await vi.waitFor(async () => {
+      const saved = await prisma.gameSession.findFirst({
+        where: { pin },
+        include: { results: true },
+      });
+      expect(saved?.results.map((r) => [r.nickname, r.rank])).toEqual([['Tek Oyuncu', 1]]);
+      expect(saved?.questionStats).toMatchObject([{ playerCount: 1 }]);
+    });
   });
 
   it('istatistik toplamları oyun geçmişiyle tutarlıdır ve sadece kendi oyunlarını sayar', async () => {
