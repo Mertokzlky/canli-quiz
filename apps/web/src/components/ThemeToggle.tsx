@@ -10,7 +10,7 @@ export function ThemeToggle() {
       onClick={() => setThemePreference(dark ? 'light' : 'dark')}
       aria-label={label}
       title={label}
-      className="grid h-9 w-9 place-items-center rounded-xl text-lg text-slate-600 transition hover:bg-slate-100"
+      className="grid h-9 w-9 place-items-center rounded-xl text-lg pointer-coarse:h-11 pointer-coarse:w-11 text-slate-600 transition hover:bg-slate-100"
     >
       <span aria-hidden>{dark ? '☀️' : '🌙'}</span>
     </button>

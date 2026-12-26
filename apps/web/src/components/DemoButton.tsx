@@ -40,7 +40,7 @@ export function DemoButton({ tone = 'light' }: { tone?: 'light' | 'stage' }) {
             : `${buttonClass('secondary', 'lg')} w-full`
         }
       >
-        <span aria-hidden>🎮</span>
+        <span aria-hidden>🚀</span>
         {busy ? 'Demo hazırlanıyor...' : 'Kayıt olmadan dene'}
       </button>
       <p className={`text-xs ${stage ? 'text-brand-200' : 'text-slate-500'}`}>

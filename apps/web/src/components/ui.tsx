@@ -29,9 +29,10 @@ const variants: Record<Variant, string> = {
     'border-2 border-dashed border-slate-300 text-slate-600 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700',
 };
 
+/** Dokunmatik ekranda (pointer-coarse) küçük butonlar da parmakla rahat basılacak boya çıkar. */
 const sizes: Record<Size, string> = {
-  sm: 'rounded-lg px-3 py-1.5 text-sm',
-  md: 'rounded-xl px-4 py-2.5 text-sm',
+  sm: 'rounded-lg px-3 py-1.5 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+  md: 'rounded-xl px-4 py-2.5 text-sm pointer-coarse:min-h-11',
   lg: 'rounded-xl px-6 py-3 text-base',
 };
 

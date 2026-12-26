@@ -66,6 +66,26 @@ describe('quiz editörü', () => {
     expect(await screen.findByText('Düzenleme sayfası')).toBeTruthy();
   });
 
+  it('seçilen kapağı kaydeder', async () => {
+    const create = vi.spyOn(api, 'createQuiz').mockResolvedValue({ id: 'kapakli' });
+    const u = userEvent.setup();
+    renderEditor();
+
+    await u.type(screen.getByLabelText('Başlık'), 'Uzay');
+    const question = screen.getByRole('listitem');
+    await u.type(within(question).getByLabelText('Soru metni'), 'En büyük gezegen?');
+    for (const n of [1, 2, 3, 4]) {
+      await u.type(within(question).getByLabelText(`${n}. şık`), `Şık ${n}`);
+    }
+    expect(screen.queryByRole('radio', { name: '🚀' })).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Emoji ve renk seç' }));
+    await u.click(screen.getByRole('radio', { name: '🚀' }));
+    await u.click(screen.getByRole('radio', { name: 'Yeşil' }));
+    await u.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    expect(create.mock.calls[0]![0]).toMatchObject({ emoji: '🚀', color: 'emerald' });
+  });
+
   it('herkese açık quizde uygunsuz ifadeyi kaydetmeden önce alanın altında gösterir', async () => {
     const create = vi.spyOn(api, 'createQuiz');
     const u = userEvent.setup();

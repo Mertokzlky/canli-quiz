@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
 import {
+  quizColorSchema,
+  quizEmojiSchema,
   quizInputSchema,
+  type QuizCover,
   type QuizDetail,
   type QuizInputParsed,
   type QuizSummary,
@@ -15,6 +18,8 @@ const summarySelect = {
   id: true,
   title: true,
   description: true,
+  emoji: true,
+  color: true,
   isPublic: true,
   origin: true,
   updatedAt: true,
@@ -25,10 +30,17 @@ const summarySelect = {
 
 type SummaryRow = Prisma.QuizGetPayload<{ select: typeof summarySelect }>;
 
+/** Veritabanındaki kapak metin olarak durur; listeden çıkarılmış bir değer varsa boş sayılır. */
+const toCover = (q: { emoji: string | null; color: string | null }): QuizCover => ({
+  emoji: quizEmojiSchema.safeParse(q.emoji).data ?? null,
+  color: quizColorSchema.safeParse(q.color).data ?? null,
+});
+
 const toSummary = (q: SummaryRow, userId?: string): QuizSummary => ({
   id: q.id,
   title: q.title,
   description: q.description,
+  ...toCover(q),
   isPublic: q.isPublic,
   questionCount: q._count.questions,
   ownerName: q.owner.displayName,
@@ -65,6 +77,8 @@ const questionsCreateData = (input: QuizInputParsed) => ({
 export const createQuizData = (input: QuizInputParsed, ownerId: string) => ({
   title: input.title,
   description: input.description ?? null,
+  emoji: input.emoji ?? null,
+  color: input.color ?? null,
   isPublic: input.isPublic,
   ownerId,
   questions: questionsCreateData(input),
@@ -119,6 +133,7 @@ quizzesRouter.get('/:id', optionalAuth, async (req, res) => {
     id: quiz.id,
     title: quiz.title,
     description: quiz.description,
+    ...toCover(quiz),
     isPublic: quiz.isPublic,
     isOwner,
     questions: quiz.questions.map((q) => ({
@@ -171,6 +186,8 @@ quizzesRouter.put('/:id', requireAuth, async (req, res) => {
       data: {
         title: input.title,
         description: input.description ?? null,
+        emoji: input.emoji,
+        color: input.color,
         isPublic: input.isPublic,
         origin: 'MANUAL',
         questions: questionsCreateData(input),
@@ -212,6 +229,8 @@ quizzesRouter.post('/:id/copy', requireAuth, quizCreationLimiter, async (req, re
     data: {
       title: `${source.title} (kopya)`.slice(0, 100),
       description: source.description,
+      emoji: source.emoji,
+      color: source.color,
       isPublic: false,
       ownerId: userId,
       questions: copyQuestionsData(source),

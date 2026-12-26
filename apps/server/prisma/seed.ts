@@ -1,7 +1,7 @@
 // Hazır demo quizleri ekler. Tekrar çalıştırılabilir: demo quizleri silip yeniden yazar.
 // Çalıştırmak için: npm run db:seed -w @canli-quiz/server
 // `-- --if-empty` ile çalıştırılırsa zaten var olan demo quizleri yeniden yazmaz, sadece eksik cevap
-// açıklamalarını tamamlar (canlı ortamda her deploy'da çalışır; quizlerin adresleri değişmemeli).
+// açıklamalarını ve kapakları tamamlar (canlı ortamda her deploy'da çalışır; quizlerin adresleri değişmemeli).
 
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -24,10 +24,18 @@ type SeedQuestion = [
   doublePoints?: boolean,
 ];
 
-const quizzes: { title: string; description: string; questions: SeedQuestion[] }[] = [
+const quizzes: {
+  title: string;
+  description: string;
+  emoji: string;
+  color: string;
+  questions: SeedQuestion[];
+}[] = [
   {
     title: 'Genel Kültür',
     description: 'Herkesin katılabileceği karışık sorular.',
+    emoji: '🧠',
+    color: 'violet',
     questions: [
       [
         "Türkiye'nin başkenti hangi şehirdir?",
@@ -84,6 +92,8 @@ const quizzes: { title: string; description: string; questions: SeedQuestion[] }
   {
     title: 'Yazılım Temelleri',
     description: 'Web, Git ve algoritmalar üzerine sorular.',
+    emoji: '💻',
+    color: 'sky',
     questions: [
       [
         'HTML kısaltmasındaki "M" harfi neyi ifade eder?',
@@ -140,6 +150,8 @@ const quizzes: { title: string; description: string; questions: SeedQuestion[] }
   {
     title: 'Türkiye Coğrafyası',
     description: 'Dağlar, göller, nehirler ve bölgeler.',
+    emoji: '🗺️',
+    color: 'emerald',
     questions: [
       [
         "Türkiye'nin en yüksek dağı hangisidir?",
@@ -205,6 +217,16 @@ async function fillMissingExplanations(ownerId: string): Promise<number> {
   return results.reduce((sum, r) => sum + r.count, 0);
 }
 
+/** Kapağı olmayan demo quizlere kapaklarını ekler. */
+async function fillMissingCovers(ownerId: string): Promise<number> {
+  const results = await prisma.$transaction(
+    quizzes.map(({ title, emoji, color }) =>
+      prisma.quiz.updateMany({ where: { ownerId, title, emoji: null }, data: { emoji, color } }),
+    ),
+  );
+  return results.reduce((sum, r) => sum + r.count, 0);
+}
+
 async function main() {
   // Demo hesabıyla giriş yapılamaz: şifresi rastgele ve kimseyle paylaşılmaz.
   const demoUser = await prisma.user.upsert({
@@ -221,7 +243,10 @@ async function main() {
     const existing = await prisma.quiz.count({ where: { ownerId: demoUser.id } });
     if (existing > 0) {
       const filled = await fillMissingExplanations(demoUser.id);
-      console.log(`Demo quizler zaten var (${existing}); ${filled} soruya açıklama eklendi.`);
+      const covers = await fillMissingCovers(demoUser.id);
+      console.log(
+        `Demo quizler zaten var (${existing}); ${filled} soruya açıklama, ${covers} quize kapak eklendi.`,
+      );
       return;
     }
   }
@@ -233,6 +258,8 @@ async function main() {
       data: {
         title: quiz.title,
         description: quiz.description,
+        emoji: quiz.emoji,
+        color: quiz.color,
         isPublic: true,
         ownerId: demoUser.id,
         questions: {

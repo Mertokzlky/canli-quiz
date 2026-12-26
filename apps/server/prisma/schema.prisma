@@ -46,6 +46,9 @@ model Quiz {
   id          String        @id @default(cuid())
   title       String
   description String?
+  /// Paneldeki kapağı; değerler shared/quizCover.ts listelerinden. Boşsa başlıktan türetilir.
+  emoji       String?
+  color       String?
   isPublic    Boolean       @default(false)
   /// QUICK: soru bankasından otomatik oluşturuldu (geçici; son 10 tanesi saklanır).
   /// Düzenlenip kaydedilince MANUAL olur ve kalıcılaşır.

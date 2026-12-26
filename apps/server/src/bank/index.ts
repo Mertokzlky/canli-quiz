@@ -1,4 +1,4 @@
-import type { BankCategory, QuizInputParsed } from '@canli-quiz/shared';
+import { QUIZ_COLORS, type BankCategory, type QuizInputParsed } from '@canli-quiz/shared';
 import { anime } from './categories/anime';
 import { cografya } from './categories/cografya';
 import { cs2 } from './categories/cs2';
@@ -57,7 +57,6 @@ export function listCategories(): BankCategory[] {
   });
 }
 
-/** Fisher-Yates karıştırma; tahmin edilemez sıra için kriptografik rastgelelik kullanır. */
 export interface QuickQuizOptions {
   categories: string[];
   questionCount: number;
@@ -98,9 +97,14 @@ export function buildQuickQuiz(options: QuickQuizOptions): QuizInputParsed {
   const names = selected.map((c) => c.name).join(', ');
   const title = `Hızlı Quiz: ${names}`;
 
+  // Tek kategoride onun emojisi ve sabit rengi, karışık seçimde ⚡ kullanılır.
+  const only = selected.length === 1 ? selected[0]! : null;
+
   return {
     title: title.length > 100 ? `${title.slice(0, 99)}…` : title,
     description: `${picked.length} soru · ${DIFFICULTY_LABELS[options.difficulty]} zorluk`,
+    emoji: only?.emoji ?? '⚡',
+    color: only ? QUIZ_COLORS[BANK.indexOf(only) % QUIZ_COLORS.length]! : 'amber',
     isPublic: false,
     questions: shuffle(picked).map((x) => ({
       text: x.text,

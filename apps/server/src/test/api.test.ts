@@ -249,6 +249,41 @@ describe('quizler', () => {
     ).toEqual([false, true]);
   });
 
+  it('kapağı saklar, listeler ve kopyalar; göndermeyen güncellemede korur', async () => {
+    const owner = { Authorization: `Bearer ${await registerUser('kapakci')}` };
+    const cover = { emoji: '🚀', color: 'sky' };
+    const { body } = await request(app)
+      .post('/api/quizzes')
+      .set(owner)
+      .send({ ...sampleQuiz(), ...cover });
+    const read = async (id: string) =>
+      (await request(app).get(`/api/quizzes/${id}`).set(owner)).body as QuizDetail;
+    expect(await read(body.id)).toMatchObject(cover);
+
+    // Kapağı bilmeyen eski istemci quizi kaydedince seçim kaybolmaz; null gönderilirse silinir.
+    await request(app).put(`/api/quizzes/${body.id}`).set(owner).send(sampleQuiz());
+    expect(await read(body.id)).toMatchObject(cover);
+    const copy = await request(app).post(`/api/quizzes/${body.id}/copy`).set(owner);
+    expect(await read(copy.body.id)).toMatchObject(cover);
+    await request(app)
+      .put(`/api/quizzes/${body.id}`)
+      .set(owner)
+      .send({ ...sampleQuiz(), emoji: null, color: null });
+
+    const list = (await request(app).get('/api/quizzes').set(owner)).body as QuizSummary[];
+    expect(list.find((q) => q.id === body.id)).toMatchObject({ emoji: null, color: null });
+    expect(list.find((q) => q.id === copy.body.id)).toMatchObject(cover);
+
+    // Kapak herkesin panelinde görünür; listede olmayan metin kabul edilmez.
+    for (const bad of [{ emoji: 'merhaba' }, { color: 'red; x' }]) {
+      const res = await request(app)
+        .post('/api/quizzes')
+        .set(owner)
+        .send({ ...sampleQuiz(), ...bad });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it('cevap açıklamasını saklar ve kopyalar ama quizin sahibi olmayana göstermez', async () => {
     const owner = { Authorization: `Bearer ${await registerUser('aciklayan')}` };
     const other = { Authorization: `Bearer ${await registerUser('okuyan')}` };
@@ -305,6 +340,7 @@ describe('hızlı quiz', () => {
     const body = detail.body as QuizDetail;
     expect(body).toMatchObject({
       title: 'Hızlı Quiz: Sinema, Dizi',
+      emoji: '⚡',
       isOwner: true,
       isPublic: false,
     });
@@ -346,7 +382,8 @@ describe('hızlı quiz', () => {
     expect(quick).toHaveLength(10);
     // En eski hızlı quiz silindi, en yeni 10'u duruyor.
     expect(quick.map((q) => q.id).sort()).toEqual(quickIds.slice(1).sort());
-    expect(mine.find((q) => q.id === first)).toMatchObject({ isQuick: false });
+    // Tek kategorili hızlı quiz o kategorinin emojisini alır; kalıcı olunca da korunur.
+    expect(mine.find((q) => q.id === first)).toMatchObject({ isQuick: false, emoji: '⚽' });
   });
 
   it('giriş yapmadan veya geçersiz seçimle quiz oluşturmaz', async () => {

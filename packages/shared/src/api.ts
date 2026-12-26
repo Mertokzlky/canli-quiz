@@ -1,3 +1,4 @@
+import type { QuizCover } from './quizCover';
 import type { QuestionStat } from './types';
 
 // REST API'nin cevap tipleri. Tarihler JSON'da ISO metni olarak gelir.
@@ -21,7 +22,7 @@ export interface AuthResponse {
   user: PublicUser;
 }
 
-export interface QuizSummary {
+export interface QuizSummary extends QuizCover {
   id: string;
   title: string;
   description: string | null;
@@ -34,7 +35,7 @@ export interface QuizSummary {
   updatedAt: string;
 }
 
-export interface QuizDetail {
+export interface QuizDetail extends QuizCover {
   id: string;
   title: string;
   description: string | null;

@@ -70,7 +70,7 @@ export function AppLayout() {
         <div className="border-b border-amber-200 bg-amber-50">
           <p className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm text-amber-900">
             <span>
-              <strong className="font-semibold">🎮 Demo hesabındasın.</strong> İstediğin gibi dene;
+              <strong className="font-semibold">🚀 Demo hesabındasın.</strong> İstediğin gibi dene;
               hesap ve içindekiler {DEMO_ACCOUNT_TTL_HOURS} saat sonra silinir.
             </span>
             <button
@@ -100,7 +100,7 @@ function NavItem({ to, icon, children }: { to: string; icon: string; children: R
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition sm:px-3 ${isActive ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`
+        `flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition sm:px-3 pointer-coarse:min-h-11 ${isActive ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`
       }
     >
       {/* Telefonda üç öğe yan yana sığsın diye simgeler gizlenir. */}

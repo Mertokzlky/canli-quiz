@@ -1,4 +1,4 @@
-import type { BankDifficulty } from '@canli-quiz/shared';
+import type { BankDifficulty, QuizEmoji } from '@canli-quiz/shared';
 
 export interface BankQuestion {
   difficulty: BankDifficulty;
@@ -11,7 +11,8 @@ export interface BankQuestion {
 export interface BankCategoryData {
   slug: string;
   name: string;
-  emoji: string;
+  /** Hızlı quizin kapağında da kullanılır. */
+  emoji: QuizEmoji;
   questions: BankQuestion[];
 }
 

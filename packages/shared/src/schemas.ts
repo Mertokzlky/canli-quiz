@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MAX_CHOICES, MIN_CHOICES, QUESTION_TIME_LIMITS } from './constants';
 import { containsProfanity, PROFANITY_MESSAGE } from './profanity';
+import { quizColorSchema, quizEmojiSchema } from './quizCover';
 import { cleanName, MAX_PASSWORD_BYTES, utf8Length } from './text';
 
 // Bu şemalar hem backend'de (güvenlik) hem frontend'de (anlık form hataları) kullanılır.
@@ -134,6 +135,9 @@ export const quizInputSchema = z
       .max(300, 'Açıklama en fazla 300 karakter olabilir')
       .nullable()
       .optional(),
+    // Verilmezse yeni quizde boş kalır, güncellemede eskisi korunur (eski istemciler göndermez).
+    emoji: quizEmojiSchema.nullable().optional(),
+    color: quizColorSchema.nullable().optional(),
     isPublic: z.boolean().default(false),
     questions: z
       .array(questionInputSchema)

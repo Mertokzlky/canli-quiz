@@ -6,6 +6,8 @@ import {
   type GameStats,
   type QuizSummary,
 } from '@canli-quiz/shared';
+import { AVATAR_GRADIENTS } from '../components/Avatar';
+import { coverColor, QuizCover } from '../components/QuizCover';
 import { StageDecor } from '../components/StageDecor';
 import {
   Alert,
@@ -318,8 +320,8 @@ function WelcomeHero({
   const tiles = [
     { icon: '📚', label: 'Quiz', value: quizzes.length },
     { icon: '❓', label: 'Soru', value: totalQuestions },
-    { icon: '🎮', label: 'Oyun', value: gameCount },
-    { icon: '👥', label: 'Oyuncu', value: totalPlayers },
+    { icon: '🏆', label: 'Oyun', value: gameCount },
+    { icon: '🙋', label: 'Oyuncu', value: totalPlayers },
   ];
 
   return (
@@ -327,7 +329,7 @@ function WelcomeHero({
       aria-labelledby="karsilama"
       className="bg-stage theme-island relative isolate overflow-hidden rounded-3xl px-6 py-7 text-white shadow-[0_24px_48px_-20px_rgb(59_29_143/0.6)] sm:px-8 sm:py-9"
     >
-      <StageDecor />
+      <StageDecor variant="panel" />
       <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex max-w-md flex-col gap-3">
           <p className="text-sm font-semibold text-brand-200">
@@ -381,7 +383,7 @@ function WelcomeHero({
   );
 }
 
-const PROMO_EMOJIS = ['⚽', '🎬', '🎮', '🧠', '🗺️', '🏛️', '🎵', '🐾'];
+const PROMO_EMOJIS = ['⚽', '🎬', '👾', '🧠', '🌍', '📜', '🎤', '🦁'];
 
 function QuickQuizPromo() {
   return (
@@ -474,35 +476,14 @@ function StartLink({ quizId }: { quizId: string }) {
   );
 }
 
-/** Kartın üst şeridi için başlıktan türetilen sabit bir renk (her quiz hep aynı rengi alır). */
-const CARD_ACCENTS = [
-  'from-brand-500 to-fuchsia-500',
-  'from-sky-500 to-brand-500',
-  'from-amber-400 to-rose-500',
-  'from-emerald-400 to-sky-500',
-  'from-rose-500 to-brand-600',
-  'from-fuchsia-500 to-amber-400',
-];
-
-function accentFor(text: string) {
-  let hash = 0;
-  for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return CARD_ACCENTS[hash % CARD_ACCENTS.length]!;
-}
-
 function QuizCard({ quiz, children }: { quiz: QuizSummary; children: React.ReactNode }) {
-  const accent = accentFor(quiz.title);
+  const accent = AVATAR_GRADIENTS[coverColor(quiz.color, quiz.title)];
   return (
     <article className="group shadow-card hover:shadow-card-hover flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/70 transition duration-200 hover:-translate-y-0.5">
       <div className={`h-1.5 bg-gradient-to-r ${accent}`} aria-hidden />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start gap-3">
-          <span
-            className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-lg font-extrabold text-white shadow-sm ${accent}`}
-            aria-hidden
-          >
-            {quiz.title.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}
-          </span>
+          <QuizCover cover={quiz} title={quiz.title} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="leading-snug font-bold break-words text-slate-900">{quiz.title}</h3>
             <div className="flex flex-wrap items-center gap-1.5">

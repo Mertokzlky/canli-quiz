@@ -45,6 +45,8 @@ export async function createDemoUser() {
         create: sources.map((quiz) => ({
           title: quiz.title,
           description: quiz.description,
+          emoji: quiz.emoji,
+          color: quiz.color,
           isPublic: false,
           questions: copyQuestionsData(quiz),
         })),

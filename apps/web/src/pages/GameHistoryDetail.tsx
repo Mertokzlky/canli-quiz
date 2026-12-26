@@ -97,7 +97,7 @@ export function GameHistoryDetailPage() {
       {error && <Alert>{error}</Alert>}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard icon="👥" label="Oyuncu" value={String(game.playerCount)} />
+        <SummaryCard icon="🙋" label="Oyuncu" value={String(game.playerCount)} />
         <SummaryCard
           icon="❓"
           label="Oynanan soru"

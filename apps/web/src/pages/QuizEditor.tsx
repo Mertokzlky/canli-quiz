@@ -7,10 +7,13 @@ import {
   MIN_CHOICES,
   QUESTION_TIME_LIMITS,
   quizInputSchema,
+  randomQuizCover,
+  type QuizCover,
   type QuizDetail,
 } from '@canli-quiz/shared';
 import { ChoiceShape } from '../components/ChoiceShape';
 import { ImageUrlField } from '../components/ImageUrlField';
+import { QuizCoverPicker } from '../components/QuizCover';
 import {
   Alert,
   BackLink,
@@ -45,6 +48,7 @@ interface QuestionDraft {
 interface QuizDraft {
   title: string;
   description: string;
+  cover: QuizCover;
   isPublic: boolean;
   questions: QuestionDraft[];
 }
@@ -74,6 +78,7 @@ const trueFalseQuestion = (): QuestionDraft => ({
 const emptyDraft = (): QuizDraft => ({
   title: '',
   description: '',
+  cover: randomQuizCover(),
   isPublic: false,
   questions: [emptyQuestion()],
 });
@@ -81,6 +86,7 @@ const emptyDraft = (): QuizDraft => ({
 const fromDetail = (quiz: QuizDetail): QuizDraft => ({
   title: quiz.title,
   description: quiz.description ?? '',
+  cover: { emoji: quiz.emoji ?? null, color: quiz.color ?? null },
   isPublic: quiz.isPublic,
   questions: quiz.questions.map((q) => ({
     key: newKey(),
@@ -96,6 +102,7 @@ const fromDetail = (quiz: QuizDetail): QuizDraft => ({
 const toInput = (draft: QuizDraft) => ({
   title: draft.title,
   description: draft.description.trim() || null,
+  ...draft.cover,
   isPublic: draft.isPublic,
   questions: draft.questions.map((q) => ({
     text: q.text,
@@ -170,7 +177,7 @@ export function QuizEditorPage() {
     const parsed = quizInputSchema.safeParse(input);
     if (!parsed.success) {
       setFields(zodFieldErrors(parsed.error));
-      setError('Kaydetmeden önce işaretli alanları düzeltin.');
+      setError('Kaydetmeden önce işaretli alanları düzelt.');
       return;
     }
     setFields({});
@@ -226,6 +233,11 @@ export function QuizEditorPage() {
           />
           <FieldError message={fields.description} />
         </div>
+        <QuizCoverPicker
+          value={draft.cover}
+          title={draft.title}
+          onChange={(cover) => update((d) => ({ ...d, cover }))}
+        />
         <label
           className={`flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200/70 ${canPublish ? 'cursor-pointer' : 'cursor-not-allowed opacity-75'}`}
         >

@@ -11,6 +11,8 @@ const quiz = (id: string, title: string, extra: Partial<QuizSummary> = {}): Quiz
   id,
   title,
   description: null,
+  emoji: null,
+  color: null,
   isPublic: false,
   questionCount: 5,
   ownerName: 'Deniz',

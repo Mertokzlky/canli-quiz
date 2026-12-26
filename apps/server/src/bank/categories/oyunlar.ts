@@ -3,7 +3,7 @@ import { q, type BankCategoryData } from '../types';
 export const oyunlar: BankCategoryData = {
   slug: 'oyunlar',
   name: 'Oyunlar',
-  emoji: '🎮',
+  emoji: '👾',
   questions: [
     q(
       'kolay',

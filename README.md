@@ -104,6 +104,9 @@ sonuçları quiz silinse de kalır.
   geçişte cevap 6 (açıklama varsa 10), sıralama 5 saniye kalır; butonda geri sayım görünür ve oyun
   sırasında tek tıkla durdurulabilir.
 
+- **Quiz kapağı:** her quize editörde 32 emoji ve 10 renk arasından bir kapak seçilir; paneldeki
+  kartlar böylece bir bakışta ayrılır. Hızlı quizler kapağını seçilen kategoriden alır. Sunucu sadece
+  listedeki değerleri kabul eder.
 - **Avatar seçimi:** oyuncu katılırken 32 emoji ve 10 renk arasından kendi avatarını seçer; avatar
   lobide, sıralamada, podyumda ve kendi ekranında adının yanında görünür. Sunucu sadece bu
   listedeki değerleri kabul eder, böylece herkesin ekranına keyfi içerik yazılamaz. Son seçim
