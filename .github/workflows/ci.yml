@@ -41,3 +41,16 @@ jobs:
       - run: npm run db:deploy -w @canli-quiz/server
       - run: npm test
       - run: npm run build
+      # Gerçek Chrome'da baştan sona oyun; siteyi ve sunucuyu canlıdaki komutlarla kendisi açar.
+      - name: Tarayıcı testleri
+        run: npm run e2e -w @canli-quiz/e2e
+        env:
+          E2E_DATABASE_URL: postgresql://quiz:quiz@localhost:5432/canli_quiz_e2e
+      # Başarısız olursa ekran görüntüleri ve adım adım kayıt indirilebilir.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: tarayici-testi-raporu
+          path: e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

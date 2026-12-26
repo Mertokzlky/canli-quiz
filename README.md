@@ -34,14 +34,14 @@ sekmeden ya da telefondan açabilirsiniz.
 
 ## Teknolojiler
 
-| Katman            | Teknoloji                                    |
-| ----------------- | -------------------------------------------- |
-| Frontend          | React, TypeScript, Vite, Tailwind CSS        |
-| Gerçek zamanlı    | Socket.io                                    |
-| Backend           | Node.js, Express, TypeScript                 |
-| Veritabanı        | PostgreSQL, Prisma                           |
-| Anlık oyun durumu | Sunucu belleği                               |
-| Araçlar           | npm workspaces, ESLint, Prettier, Vitest, CI |
+| Katman            | Teknoloji                                                |
+| ----------------- | -------------------------------------------------------- |
+| Frontend          | React, TypeScript, Vite, Tailwind CSS                    |
+| Gerçek zamanlı    | Socket.io                                                |
+| Backend           | Node.js, Express, TypeScript                             |
+| Veritabanı        | PostgreSQL, Prisma                                       |
+| Anlık oyun durumu | Sunucu belleği                                           |
+| Araçlar           | npm workspaces, ESLint, Prettier, Vitest, Playwright, CI |
 
 ## Mimari
 
@@ -359,6 +359,7 @@ Güvenlik notları:
 | ------------------- | ------------------------------------------ |
 | `npm run dev`       | Veritabanını, backend'i ve frontend'i açar |
 | `npm test`          | Tüm testleri çalıştırır (aşağıya bakın)    |
+| `npm run test:e2e`  | Gerçek tarayıcıda baştan sona oyun oynar   |
 | `npm run lint`      | ESLint                                     |
 | `npm run typecheck` | TypeScript kontrolü                        |
 | `npm run build`     | Üretim derlemesi                           |
@@ -422,6 +423,21 @@ kontrol eder; `src/test/batching.test.ts` toplu gönderim kapatılırsa başarı
 - **Frontend:** React Testing Library ve jsdom ile ana sayfa, giriş/kayıt, panel ve oyun
   bileşenleri; kullanıcının gördüğü metin ve yaptığı tıklamalar üzerinden.
 
+### Tarayıcıda uçtan uca testler
+
+`npm run test:e2e`, siteyi ve sunucuyu canlıdaki komutlarla derleyip ayrı portlarda ve ayrı bir
+veritabanıyla açar, sonra [Playwright](https://playwright.dev) ile gerçek Chrome'da oynar.
+Bilgisayarda Chrome kurulu olmalıdır; ayrıca tarayıcı indirilmez. CI da her push'ta çalıştırır.
+
+- **Baştan sona oyun:** sunucu ekranı demo hesabıyla lobiyi açar ve 5 bot ekler, bir telefon PIN ile
+  katılıp 7 soruyu cevaplar. Emoji tepkisinin büyük ekrana düştüğü, soru soru kazanılan puanların
+  toplamının son puana eşit olduğu, ödüller ve oyun geçmişi kontrol edilir.
+- **Yeniden bağlanma:** oyunun ortasında bir oyuncu ve sunucu ekranı sayfayı yeniler; ikisi de
+  kaldığı yerden devam eder.
+
+Herhangi bir ekranda JavaScript hatası çıkarsa test başarısız olur. Kodlar `e2e/` klasöründedir;
+CI'da başarısız olan testin ekran görüntüleri ve adım adım kaydı çalışmanın sayfasından indirilir.
+
 ## Yol haritası
 
 - [x] 1. hafta: monorepo, veri modeli, socket olayları, CI
@@ -431,7 +447,8 @@ kontrol eder; `src/test/batching.test.ts` toplu gönderim kapatılırsa başarı
 - [x] 6. hafta: canlıya alma (Vercel + Render + Neon), hata ve 404 ekranları, hesap ayarları, demo hesabı
 - [x] Yük testi: canlı ücretsiz sunucuda 500 oyuncuya kadar hatasız; bulunan darboğaz giderildi
       (cevap işleme ~3 kat hızlandı)
-- [ ] Sırada: Prisma 7, tarayıcıda uçtan uca testler (Playwright)
+- [x] Bot oyuncular, günün enleri, emoji tepkileri ve tarayıcıda uçtan uca testler (Playwright)
+- [ ] Sırada: Prisma'nın yeni büyük sürümüne geçiş
 
 ## Lisans
 
