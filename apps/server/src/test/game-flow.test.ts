@@ -546,6 +546,51 @@ describe('canlı oyun akışı', () => {
     });
   });
 
+  it('oyun ayarlarını sadece sunucu değiştirir; yeni oyun seçilen ayarlarla açılır', async () => {
+    const settings = { shuffleQuestions: false, shuffleChoices: true, autoAdvance: false };
+    const host = await client(token);
+    const first = waitForView<HostView>(host, 'host:view', (v) => v.phase === 'LOBBY');
+    const created = await emit<{ pin: string }>(host, 'host:create', { quizId, settings });
+    const pin = (created as { data: { pin: string } }).data.pin;
+    expect((await first).settings).toEqual(settings);
+
+    const player = await client();
+    await emit(player, 'player:join', { pin, nickname: 'Meraklı' });
+    const auto = { ...settings, autoAdvance: true };
+    expect(await emit(player, 'host:settings', { pin, settings: auto })).toMatchObject({
+      ok: false,
+    });
+    expect(await emit(host, 'host:settings', { pin, settings: { autoAdvance: 1 } })).toMatchObject({
+      ok: false,
+    });
+    const changed = waitForView<HostView>(host, 'host:view', (v) => v.settings.autoAdvance);
+    expect(await emit(host, 'host:settings', { pin, settings: auto })).toMatchObject({ ok: true });
+    await changed;
+    await emit(host, 'host:end', { pin });
+  });
+
+  it('oyun kendiliğinden ilerlediği anda gelen "Devam" isteği ekran atlatmaz', async () => {
+    const host = await client(token);
+    const created = await emit<{ pin: string }>(host, 'host:create', { quizId });
+    const pin = (created as { data: { pin: string } }).data.pin;
+    const player = await client();
+    await emit(player, 'player:join', { pin, nickname: 'Hızlı' });
+    await emit(host, 'host:start', { pin });
+
+    const views: string[] = [];
+    host.on('host:view', (v) => views.push(v.phase));
+    await emit(host, 'host:next', { pin, phase: 'QUESTION' });
+    // Ekranda hâlâ soru varken ikinci kez basılmış: cevap ekranı atlanmamalı.
+    expect(await emit(host, 'host:next', { pin, phase: 'QUESTION' })).toMatchObject({ ok: true });
+    expect(views).toEqual(['REVEAL']);
+    await emit(host, 'host:next', { pin, phase: 'REVEAL' });
+    expect(views).toEqual(['REVEAL', 'LEADERBOARD']);
+    await emit(host, 'host:end', { pin });
+    await vi.waitFor(async () =>
+      expect(await prisma.gameSession.count({ where: { pin } })).toBe(1),
+    );
+  });
+
   it('istatistik toplamları oyun geçmişiyle tutarlıdır ve sadece kendi oyunlarını sayar', async () => {
     const auth = { Authorization: `Bearer ${token}` };
     const [stats, list] = await Promise.all([

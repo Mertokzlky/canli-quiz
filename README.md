@@ -96,6 +96,13 @@ sonuçları quiz silinse de kalır.
 - **Doğru/Yanlış soruları:** editörde tek tıkla "Doğru" ve "Yanlış" şıklarıyla hazır gelen soru.
 - **Çift puanlı soru:** editörde işaretlenen soruda kazanılan puan (seri bonusu dahil) iki katına
   çıkar; soru açıldığında hem sunucu ekranında hem oyuncu telefonunda "×2 puan" rozeti görünür.
+- **Cevap açıklaması:** editörde soruya isteğe bağlı bir "neden doğru?" notu yazılır; cevap
+  gösterilince hem sunucu ekranında hem telefonlarda çıkar. Not doğru cevabı ele verebileceği için
+  daha önce hiçbir oyuncuya, API'de de quizin sahibi olmayan kimseye gönderilmez.
+- **Oyun ayarları:** lobide soruları karıştırma, şıkları karıştırma ve otomatik geçiş seçilir;
+  seçim sonraki oyunlarda hatırlanır. "Doğru/Yanlış" sorularının şıkları karıştırılmaz. Otomatik
+  geçişte cevap 6 (açıklama varsa 10), sıralama 5 saniye kalır; butonda geri sayım görünür ve oyun
+  sırasında tek tıkla durdurulabilir.
 
 - **Avatar seçimi:** oyuncu katılırken 32 emoji ve 10 renk arasından kendi avatarını seçer; avatar
   lobide, sıralamada, podyumda ve kendi ekranında adının yanında görünür. Sunucu sadece bu
@@ -173,6 +180,8 @@ sonuçları quiz silinse de kalır.
   günceller; sıralama sadece puanlar değişince bir kez hesaplanıp önbellekte tutulur. İlk sürümde
   her cevapta tüm oyunculara görünüm üretiliyordu ve 500 oyunculu bir soruda sunucu 30 saniyede
   ancak 184 cevabı işleyebiliyordu; şimdi 500 cevabın tamamı yaklaşık 60 ms'de işleniyor.
+- **Çift geçiş koruması:** `host:next`, butona basıldığında ekranda görünen aşamayı da taşır. Tam o
+  anda süre dolduysa ya da otomatik geçiş olduysa istek yok sayılır; aksi halde bir ekran atlanırdı.
 - **Yeniden bağlanma:** oyuncu katılırken tahmin edilemez bir token alır; sayfayı yenilese veya
   telefonu kilitlense de bu token ile aynı oyuncu olarak döner. Sunucu ekranı da yenilenince
   oyununa geri bağlanır; 5 dakika dönmezse oyun kapanır ve oyunculara bildirilir.
@@ -189,6 +198,7 @@ sonuçları quiz silinse de kalır.
 | `host:next`      | Sunucu → backend | Sonraki aşama (soru sırasında: cevabı göster)             |
 | `host:kick`      | Sunucu → backend | Lobideki bir oyuncuyu çıkarır                             |
 | `host:bots`      | Sunucu → backend | Lobideki bot sayısını ayarlar (0: hepsini çıkarır)        |
+| `host:settings`  | Sunucu → backend | Karıştırma (sadece lobide) ve otomatik geçiş ayarları     |
 | `host:end`       | Sunucu → backend | Oyunu erkenden bitirir                                    |
 | `player:join`    | Oyuncu → backend | PIN ve takma adla katılım, yeniden bağlanma token'ı döner |
 | `player:rejoin`  | Oyuncu → backend | Token ile kaldığı yere dönüş                              |
@@ -434,6 +444,8 @@ Bilgisayarda Chrome kurulu olmalıdır; ayrıca tarayıcı indirilmez. CI da her
   toplamının son puana eşit olduğu, ödüller ve oyun geçmişi kontrol edilir.
 - **Yeniden bağlanma:** oyunun ortasında bir oyuncu ve sunucu ekranı sayfayı yeniler; ikisi de
   kaldığı yerden devam eder.
+- **Otomatik geçiş:** lobide ayarlar açılır, cevap açıklaması iki ekranda da görünür ve oyun, sunucu
+  hiç dokunmadan sonraki soruya geçer; geri sayım durdurulup yeniden başlatılır.
 
 Herhangi bir ekranda JavaScript hatası çıkarsa test başarısız olur. Kodlar `e2e/` klasöründedir;
 CI'da başarısız olan testin ekran görüntüleri ve adım adım kaydı çalışmanın sayfasından indirilir.
@@ -448,6 +460,7 @@ CI'da başarısız olan testin ekran görüntüleri ve adım adım kaydı çalı
 - [x] Yük testi: canlı ücretsiz sunucuda 500 oyuncuya kadar hatasız; bulunan darboğaz giderildi
       (cevap işleme ~3 kat hızlandı)
 - [x] Bot oyuncular, günün enleri, emoji tepkileri ve tarayıcıda uçtan uca testler (Playwright)
+- [x] Cevap açıklamaları ve oyun ayarları (karıştırma, otomatik geçiş)
 - [ ] Sırada: Prisma'nın yeni büyük sürümüne geçiş
 
 ## Lisans

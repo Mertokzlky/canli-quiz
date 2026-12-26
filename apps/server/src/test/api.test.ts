@@ -248,6 +248,40 @@ describe('quizler', () => {
       detail.body.questions[0].choices.map((c: { isCorrect: boolean }) => c.isCorrect),
     ).toEqual([false, true]);
   });
+
+  it('cevap açıklamasını saklar ve kopyalar ama quizin sahibi olmayana göstermez', async () => {
+    const owner = { Authorization: `Bearer ${await registerUser('aciklayan')}` };
+    const other = { Authorization: `Bearer ${await registerUser('okuyan')}` };
+    const base = sampleQuiz().questions[0]!;
+    const { body } = await request(app)
+      .post('/api/quizzes')
+      .set(owner)
+      .send(
+        sampleQuiz({
+          isPublic: true,
+          questions: [
+            { ...base, explanation: '  İki çift dört eder. ' },
+            { ...base, explanation: '   ' },
+            base,
+          ],
+        }),
+      );
+    const explanations = async (id: string, auth: { Authorization: string }) => {
+      const res = await request(app).get(`/api/quizzes/${id}`).set(auth);
+      return (res.body as QuizDetail).questions.map((q) => q.explanation);
+    };
+    expect(await explanations(body.id, owner)).toEqual(['İki çift dört eder.', null, null]);
+    expect(await explanations(body.id, other)).toEqual([null, null, null]);
+
+    const copy = await request(app).post(`/api/quizzes/${body.id}/copy`).set(other);
+    expect(await explanations(copy.body.id, other)).toEqual(['İki çift dört eder.', null, null]);
+
+    const tooLong = await request(app)
+      .post('/api/quizzes')
+      .set(owner)
+      .send(sampleQuiz({ questions: [{ ...base, explanation: 'a'.repeat(201) }] }));
+    expect(tooLong.status).toBe(400);
+  });
 });
 
 describe('hızlı quiz', () => {

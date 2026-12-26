@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
   avatarSchema,
+  gameSettingsSchema,
   MAX_BOTS_PER_GAME,
   NICKNAME_MAX_LENGTH,
   PIN_LENGTH,
@@ -90,8 +91,13 @@ const TOO_MANY = 'Çok fazla istek gönderdiniz, lütfen biraz bekleyip tekrar d
 const pinSchema = z.string().regex(new RegExp(`^\\d{${PIN_LENGTH}}$`), 'Geçersiz PIN');
 const idSchema = z.string().min(1).max(100);
 const schemas = {
-  create: z.object({ quizId: idSchema }),
+  create: z.object({ quizId: idSchema, settings: gameSettingsSchema.optional() }),
   pin: z.object({ pin: pinSchema }),
+  next: z.object({
+    pin: pinSchema,
+    phase: z.enum(['LOBBY', 'QUESTION', 'REVEAL', 'LEADERBOARD', 'ENDED']).optional(),
+  }),
+  settings: z.object({ pin: pinSchema, settings: gameSettingsSchema }),
   join: z.object({
     pin: pinSchema,
     nickname: z.string().max(NICKNAME_MAX_LENGTH * 2),
@@ -173,7 +179,7 @@ export class GameManager {
 
     socket.on(
       'host:create',
-      handler(schemas.create, async ({ quizId }) => {
+      handler(schemas.create, async ({ quizId, settings }) => {
         const userId = this.requireUser(socket);
         const quiz = await this.loadQuiz(quizId, userId);
         this.leaveCurrentGame(socket);
@@ -192,6 +198,7 @@ export class GameManager {
           reactions: {},
           reactionTimer: null,
         };
+        if (settings) entry.game.updateSettings(settings);
         this.games.set(pin, entry);
         Object.assign(socket.data, { pin, isHost: true, playerId: undefined });
         this.broadcast(pin);
@@ -228,7 +235,12 @@ export class GameManager {
     );
     socket.on(
       'host:next',
-      hostAction((game) => game.next()),
+      handler(schemas.next, ({ pin, phase }) => {
+        const game = this.hostGame(socket, pin);
+        // Tam o anda oyun kendiliğinden ilerlediyse bir ekran daha atlamasın.
+        if (phase === undefined || phase === game.phase) game.next();
+        return undefined;
+      }),
     );
     socket.on(
       'host:end',
@@ -260,6 +272,14 @@ export class GameManager {
       'host:bots',
       handler(schemas.bots, ({ pin, count }) => {
         this.hostGame(socket, pin).setBotCount(count);
+        return undefined;
+      }),
+    );
+
+    socket.on(
+      'host:settings',
+      handler(schemas.settings, ({ pin, settings }) => {
+        this.hostGame(socket, pin).updateSettings(settings);
         return undefined;
       }),
     );
@@ -405,6 +425,7 @@ export class GameManager {
         imageUrl: q.imageUrl,
         timeLimitSec: q.timeLimitSec,
         doublePoints: q.doublePoints,
+        explanation: q.explanation,
         choices: q.choices.map((c) => ({ id: c.id, text: c.text, isCorrect: c.isCorrect })),
       })),
     };

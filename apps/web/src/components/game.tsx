@@ -145,6 +145,19 @@ export function BotTag() {
   );
 }
 
+/** Cevap açıklandıktan sonra gösterilen "neden doğru?" notu. */
+export function Explanation({ text, className = '' }: { text: string; className?: string }) {
+  return (
+    <p
+      className={`rounded-2xl bg-white/15 px-5 py-3 font-semibold text-balance ring-1 ring-white/20 ${className}`}
+    >
+      <span aria-hidden>💡 </span>
+      <span className="sr-only">Açıklama: </span>
+      {text}
+    </p>
+  );
+}
+
 /** Çift puanlı sorularda soru sayacının yanında görünen rozet. */
 export function DoublePointsBadge({ className = '' }: { className?: string }) {
   return (

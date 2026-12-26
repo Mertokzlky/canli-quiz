@@ -1,4 +1,5 @@
 import type { Avatar } from './avatars';
+import type { GameSettings } from './schemas';
 
 /**
  * Oyun akışı bir durum makinesidir:
@@ -32,6 +33,8 @@ export interface RevealInfo {
   correctChoiceId: string;
   /** Her şıkkı kaç oyuncunun seçtiği. */
   distribution: Record<string, number>;
+  /** Quizi hazırlayanın "neden doğru?" notu; yazılmadıysa null. */
+  explanation: string | null;
 }
 
 export interface PlayerAnswerResult {
@@ -78,6 +81,7 @@ export interface HostView {
   quizTitle: string;
   /** Quizdeki toplam soru sayısı (lobide gösterilir). */
   questionCount: number;
+  settings: GameSettings;
   phase: GamePhase;
   /** Mesajın gönderildiği an, sunucu saatiyle. İstemci saat farkını bununla hesaplar. */
   serverNow: number;
@@ -85,6 +89,8 @@ export interface HostView {
   question: PublicQuestion | null;
   answeredCount: number;
   reveal: RevealInfo | null;
+  /** Otomatik geçiş açıksa bir sonraki ekrana geçilecek an (sunucu saatiyle), yoksa null. */
+  autoAdvanceAt: number | null;
   /** LEADERBOARD ve ENDED aşamalarında ilk 10 oyuncu. */
   leaderboard: LeaderboardEntry[];
   /** ENDED aşamasında ödüller; kazananı olmayan ödül listede yer almaz. */
@@ -105,6 +111,8 @@ export interface PlayerView {
   /** REVEAL aşamasında bu sorunun sonucu. */
   result: PlayerAnswerResult | null;
   correctChoiceId: string | null;
+  /** REVEAL aşamasında cevabın açıklaması. Doğru cevabı ele verebileceği için önce gönderilmez. */
+  explanation: string | null;
   /** LEADERBOARD ve ENDED aşamalarında ilk 5 oyuncu. */
   leaderboard: LeaderboardEntry[];
   /** ENDED aşamasında bu oyuncunun kazandığı ödüller. */

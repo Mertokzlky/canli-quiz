@@ -24,6 +24,7 @@ import {
   CenteredMessage,
   CountdownBadge,
   DoublePointsBadge,
+  Explanation,
   GameShell,
   Leaderboard,
   SoundToggle,
@@ -410,6 +411,7 @@ function ResultScreen({ view }: { view: PlayerView }) {
       <p className="font-medium text-white/85">
         Toplam: {result.totalScore.toLocaleString('tr-TR')} puan · {view.me.rank}. sıra
       </p>
+      {view.explanation && <Explanation text={view.explanation} className="max-w-md" />}
       <div className="mt-6">
         <ReactionBar pin={view.pin} />
       </div>

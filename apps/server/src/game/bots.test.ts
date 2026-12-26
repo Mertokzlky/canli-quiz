@@ -14,6 +14,7 @@ const question = (n: number): GameQuiz['questions'][number] => ({
   imageUrl: null,
   timeLimitSec: 20,
   doublePoints: false,
+  explanation: null,
   choices: [
     { id: `q${n}-dogru`, text: 'Doğru', isCorrect: true },
     { id: `q${n}-yanlis`, text: 'Yanlış', isCorrect: false },

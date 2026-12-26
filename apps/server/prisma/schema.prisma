@@ -71,6 +71,8 @@ model Question {
   timeLimitSec Int      @default(20)
   /// Bu soruda kazanılan puan iki katına çıkar.
   doublePoints Boolean  @default(false)
+  /// Cevap açıklandıktan sonra gösterilen "neden doğru?" notu.
+  explanation  String?
   choices      Choice[]
 
   @@unique([quizId, order])

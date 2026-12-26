@@ -46,6 +46,8 @@ export interface QuizDetail {
     imageUrl: string | null;
     timeLimitSec: number;
     doublePoints: boolean;
+    /** Doğru cevabı ele verebileceği için sadece quizin sahibine gönderilir; diğerlerine null. */
+    explanation: string | null;
     /** isCorrect sadece quizin sahibine gönderilir. */
     choices: { id: string; text: string; isCorrect?: boolean }[];
   }[];

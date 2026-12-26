@@ -54,6 +54,7 @@ const questionsCreateData = (input: QuizInputParsed) => ({
     imageUrl: q.imageUrl ?? null,
     timeLimitSec: q.timeLimitSec,
     doublePoints: q.doublePoints,
+    explanation: q.explanation || null,
     choices: {
       create: q.choices.map((c, ci) => ({ order: ci, text: c.text, isCorrect: c.isCorrect })),
     },
@@ -126,7 +127,8 @@ quizzesRouter.get('/:id', optionalAuth, async (req, res) => {
       imageUrl: q.imageUrl,
       timeLimitSec: q.timeLimitSec,
       doublePoints: q.doublePoints,
-      // Doğru cevaplar sadece sahibine gider.
+      // Doğru cevaplar ve onları ele verebilecek açıklamalar sadece sahibine gider.
+      explanation: isOwner ? q.explanation : null,
       choices: q.choices.map((c) =>
         isOwner ? { id: c.id, text: c.text, isCorrect: c.isCorrect } : { id: c.id, text: c.text },
       ),
@@ -193,6 +195,7 @@ export const copyQuestionsData = (source: QuizWithQuestions) => ({
     imageUrl: q.imageUrl,
     timeLimitSec: q.timeLimitSec,
     doublePoints: q.doublePoints,
+    explanation: q.explanation,
     choices: {
       create: q.choices.map((c) => ({ order: c.order, text: c.text, isCorrect: c.isCorrect })),
     },

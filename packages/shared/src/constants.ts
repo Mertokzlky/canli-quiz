@@ -20,6 +20,16 @@ export const MAX_PLAYERS_PER_GAME = 500;
 export const MAX_BOTS_PER_GAME = 10;
 export const BOTS_PER_CLICK = 5;
 
+/**
+ * Otomatik geçişte ekranların ne kadar kaldığı (ms). Cevap açıklaması varsa okunabilsin diye daha
+ * uzun beklenir.
+ */
+export const AUTO_ADVANCE_MS = {
+  reveal: 6_000,
+  revealWithExplanation: 10_000,
+  leaderboard: 5_000,
+} as const;
+
 /** Doğru cevabın alabileceği en yüksek taban puan. */
 export const MAX_BASE_POINTS = 1000;
 

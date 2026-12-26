@@ -11,6 +11,7 @@ const quiz: GameQuiz = {
       imageUrl: null,
       timeLimitSec: 20,
       doublePoints: false,
+      explanation: null,
       choices: [
         { id: 'q1a', text: '3', isCorrect: false },
         { id: 'q1b', text: '4', isCorrect: true },
@@ -22,6 +23,7 @@ const quiz: GameQuiz = {
       imageUrl: null,
       timeLimitSec: 10,
       doublePoints: false,
+      explanation: null,
       choices: [
         { id: 'q2a', text: 'Mavi', isCorrect: true },
         { id: 'q2b', text: 'Yeşil', isCorrect: false },
@@ -135,6 +137,7 @@ describe('soru akışı', () => {
     expect(game.hostView().reveal).toEqual({
       correctChoiceId: 'q1b',
       distribution: { q1a: 1, q1b: 1 },
+      explanation: null,
     });
   });
 

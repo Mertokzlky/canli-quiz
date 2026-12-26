@@ -7,6 +7,7 @@ import { cleanName, MAX_PASSWORD_BYTES, utf8Length } from './text';
 
 export const MAX_QUESTIONS_PER_QUIZ = 50;
 export const MAX_IMAGE_URL_LENGTH = 500;
+export const MAX_EXPLANATION_LENGTH = 200;
 
 const passwordSchema = z
   .string()
@@ -97,6 +98,15 @@ export const questionInputSchema = z
       }),
     // Eski istemciler bu alanı göndermez; o zaman normal puan.
     doublePoints: z.boolean().default(false),
+    explanation: z
+      .string()
+      .trim()
+      .max(
+        MAX_EXPLANATION_LENGTH,
+        `Cevap açıklaması en fazla ${MAX_EXPLANATION_LENGTH} karakter olabilir`,
+      )
+      .nullable()
+      .optional(),
     choices: z
       .array(choiceInputSchema)
       .min(MIN_CHOICES, `En az ${MIN_CHOICES} şık olmalı`)
@@ -143,6 +153,7 @@ export const quizInputSchema = z
     check(quiz.description, ['description']);
     quiz.questions.forEach((question, qi) => {
       check(question.text, ['questions', qi, 'text']);
+      check(question.explanation, ['questions', qi, 'explanation']);
       question.choices.forEach((choice, ci) => {
         check(choice.text, ['questions', qi, 'choices', ci, 'text']);
       });
@@ -150,6 +161,24 @@ export const quizInputSchema = z
   });
 export type QuizInput = z.input<typeof quizInputSchema>;
 export type QuizInputParsed = z.output<typeof quizInputSchema>;
+
+// ---------- Oyun ayarları ----------
+
+export const gameSettingsSchema = z.object({
+  /** Soruların sırası her oyunda değişir. */
+  shuffleQuestions: z.boolean(),
+  /** Şıkların sırası her oyunda değişir ("Doğru/Yanlış" soruları hariç). */
+  shuffleChoices: z.boolean(),
+  /** Cevap ve sıralama ekranları kendiliğinden geçer; sunucunun "Devam"a basması gerekmez. */
+  autoAdvance: z.boolean(),
+});
+export type GameSettings = z.output<typeof gameSettingsSchema>;
+
+export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  shuffleQuestions: false,
+  shuffleChoices: false,
+  autoAdvance: false,
+};
 
 // ---------- Hızlı quiz (soru bankasından rastgele) ----------
 

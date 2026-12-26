@@ -98,3 +98,32 @@ test('sayfasını yenileyen oyuncu ve sunucu oyuna kaldığı yerden döner', as
   await expect(ayse.getByRole('heading', { name: 'Oyun bitti!' })).toBeVisible();
   await expect(mehmet.getByRole('banner')).toContainText('0 puan');
 });
+
+test('otomatik geçişte oyun kendiliğinden ilerler ve cevap açıklaması görünür', async ({
+  page: host,
+  browser,
+}) => {
+  const [first, second] = GENERAL_KNOWLEDGE;
+  const explanation = "Ankara, 13 Ekim 1923'te başkent oldu.";
+  const pin = await openLobby(host);
+  await host.getByText('Şıkları karıştır').click();
+  await host.getByText('Otomatik geç').click();
+  await expect(host.getByLabel('Şıkları karıştır')).toBeChecked();
+  await expect(host.getByLabel('Otomatik geç')).toBeChecked();
+  const phone = await joinFromPhone(browser, pin, 'Ayşe');
+  await host.getByRole('button', { name: 'Oyunu başlat' }).click();
+
+  await expect(phone.getByText(first.text)).toBeVisible();
+  await expect(host.getByText(explanation)).toBeHidden();
+  await phone.getByRole('button', { name: first.correct, exact: true }).click();
+  await expect(host.getByText(explanation)).toBeVisible();
+  await expect(phone.getByText(explanation)).toBeVisible();
+
+  // Durdurulunca geri sayım kaybolur, yeniden başlatılınca sunucu hiç dokunmadan oyun ilerler.
+  await host.getByRole('button', { name: 'Otomatik geçişi durdur' }).click();
+  await expect(host.getByTestId('otomatik-geri-sayim')).toBeHidden();
+  await host.getByRole('button', { name: 'Otomatik geçişi başlat' }).click();
+  await expect(host.getByTestId('otomatik-geri-sayim')).toBeVisible();
+  await expect(host.getByRole('heading', { name: 'Sıralama' })).toBeVisible({ timeout: 15_000 });
+  await expect(host.getByRole('heading', { name: second.text })).toBeVisible();
+});

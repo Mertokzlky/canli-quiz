@@ -1,9 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
+  AUTO_ADVANCE_MS,
   calculateScore,
   cleanName,
   containsProfanity,
   DEFAULT_AVATAR,
+  DEFAULT_GAME_SETTINGS,
   MAX_BOTS_PER_GAME,
   MAX_PLAYERS_PER_GAME,
   NICKNAME_MAX_LENGTH,
@@ -11,6 +13,7 @@ import {
   PROFANITY_MESSAGE,
   type Avatar,
   type GamePhase,
+  type GameSettings,
   type HostView,
   type LeaderboardEntry,
   type PlayerAnswerResult,
@@ -21,6 +24,7 @@ import {
 } from '@canli-quiz/shared';
 import { computeAwards, type AwardResult } from './awards';
 import { botChoice, botHurryMs, botThinkMs, createBot } from './bots';
+import { shuffle, shuffleChoices } from '../shuffle';
 
 // Bu sınıf soket ve veritabanından bağımsızdır: sadece oyun kurallarını bilir.
 // Böylece tek başına, sahte saatle test edilebilir.
@@ -34,6 +38,7 @@ export interface GameQuiz {
     imageUrl: string | null;
     timeLimitSec: number;
     doublePoints: boolean;
+    explanation: string | null;
     choices: { id: string; text: string; isCorrect: boolean }[];
   }[];
 }
@@ -71,7 +76,8 @@ export interface FinalResult {
 
 /**
  * Oyun durumundaki bir değişiklik:
- * - `all`: aşama değişti (soru açıldı, cevap gösterildi...); herkese hemen gönderilir.
+ * - `all`: aşama (soru açıldı, cevap gösterildi...) ya da oyun ayarları değişti; herkese hemen
+ *   gönderilir.
  * - `answer`: bir oyuncu cevapladı; sadece o oyuncunun ekranı ve sunucu ekranındaki sayaç değişir.
  * - `roster`: oyuncu katıldı, çıkarıldı ya da bağlantısı değişti; listeler ve sayaçlar değişir.
  * `answer` ve `roster` kalabalık oyunlarda saniyede yüzlerce kez olabildiği için yöneticide
@@ -92,6 +98,9 @@ export class Game {
 
   private _phase: GamePhase = 'LOBBY';
   private readonly players = new Map<string, Player>();
+  /** Soruların bu oyundaki sırası; karıştırma açıksa oyun başlarken değişir. */
+  private questions: GameQuiz['questions'];
+  private settings: GameSettings = DEFAULT_GAME_SETTINGS;
   private questionIndex = -1;
   private questionStartedAt = 0;
   private questionEndsAt = 0;
@@ -100,6 +109,8 @@ export class Game {
   /** Bu soruda henüz cevap vermemiş botlar ve cevap zamanlayıcıları. */
   private readonly botTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private botsHurried = false;
+  private advanceTimer: ReturnType<typeof setTimeout> | null = null;
+  private autoAdvanceAt: number | null = null;
   private awardResult: AwardResult = { awards: [], byPlayer: new Map() };
   /** Açıklanan her sorunun sonucu; oyun geçmişinde soru bazında istatistik için. */
   private readonly stats: QuestionStat[] = [];
@@ -115,10 +126,11 @@ export class Game {
     readonly hostUserId: string,
     /** Oyun durumu her değiştiğinde çağrılır; yayını yönetici yapar. */
     private readonly onChange: (game: Game, change: GameChange) => void,
-    /** Botların davranışı için; testlerde sabitlenebilir. */
+    /** Botların davranışı ve karıştırma için; testlerde sabitlenebilir. */
     private readonly random: () => number = Math.random,
   ) {
     if (quiz.questions.length === 0) throw new GameError('Bu quizde hiç soru yok');
+    this.questions = quiz.questions;
   }
 
   get phase(): GamePhase {
@@ -203,12 +215,39 @@ export class Game {
     this.onChange(this, { type: 'roster' });
   }
 
+  // ---------- Ayarlar ----------
+
+  /** Karıştırma sadece lobide, otomatik geçiş oyun bitene kadar değiştirilebilir. */
+  updateSettings(settings: GameSettings) {
+    const { shuffleQuestions, shuffleChoices, autoAdvance } = settings;
+    const shuffleChanged =
+      shuffleQuestions !== this.settings.shuffleQuestions ||
+      shuffleChoices !== this.settings.shuffleChoices;
+    if (this._phase === 'ENDED') throw new GameError('Oyun bitti');
+    if (shuffleChanged && this._phase !== 'LOBBY') {
+      throw new GameError('Karıştırma ayarları sadece lobide değiştirilebilir');
+    }
+    const autoAdvanceChanged = autoAdvance !== this.settings.autoAdvance;
+    if (!shuffleChanged && !autoAdvanceChanged) return;
+    this.settings = { shuffleQuestions, shuffleChoices, autoAdvance };
+    // Cevap ya da sıralama ekranındayken açılıp kapatılırsa geri sayım hemen başlar ya da durur.
+    if (autoAdvanceChanged) this.scheduleAdvance();
+    this.emit();
+  }
+
   // ---------- Akış ----------
 
   start() {
     if (this._phase !== 'LOBBY') throw new GameError('Oyun zaten başladı');
     if (this.players.size === 0) throw new GameError('Başlamak için en az bir oyuncu gerekli');
     this.startedAt = new Date();
+    if (this.settings.shuffleQuestions) this.questions = shuffle(this.questions, this.random);
+    if (this.settings.shuffleChoices) {
+      this.questions = this.questions.map((q) => ({
+        ...q,
+        choices: shuffleChoices(q.choices, this.random),
+      }));
+    }
     this.openQuestion(0);
   }
 
@@ -263,6 +302,7 @@ export class Game {
 
   dispose() {
     this.clearTimer();
+    this.clearAdvance();
   }
 
   // ---------- Görünümler ----------
@@ -272,7 +312,8 @@ export class Game {
     return {
       pin: this.pin,
       quizTitle: this.quiz.title,
-      questionCount: this.quiz.questions.length,
+      questionCount: this.questions.length,
+      settings: this.settings,
       phase: this._phase,
       serverNow: Date.now(),
       players: [...this.players.values()].map((p) => ({
@@ -285,6 +326,7 @@ export class Game {
       question: this.publicQuestion(),
       answeredCount: this.answers.size,
       reveal: this._phase === 'REVEAL' ? this.revealInfo() : null,
+      autoAdvanceAt: this.autoAdvanceAt,
       leaderboard: showBoard ? this.leaderboard().slice(0, HOST_LEADERBOARD_SIZE) : [],
       awards: this.awardResult.awards,
     };
@@ -314,6 +356,7 @@ export class Game {
       myChoiceId: this.answers.get(playerId)?.choiceId ?? null,
       result: isReveal ? player.lastResult : null,
       correctChoiceId: isReveal ? this.correctChoiceId() : null,
+      explanation: isReveal ? this.currentQuestion.explanation : null,
       leaderboard: showBoard ? this.ranked().entries.slice(0, PLAYER_LEADERBOARD_SIZE) : [],
       myAwards: this.awardResult.byPlayer.get(playerId) ?? [],
     };
@@ -454,13 +497,13 @@ export class Game {
   }
 
   private get currentQuestion() {
-    const q = this.quiz.questions[this.questionIndex];
+    const q = this.questions[this.questionIndex];
     if (!q) throw new GameError('Soru bulunamadı');
     return q;
   }
 
   private get isLastQuestion() {
-    return this.questionIndex >= this.quiz.questions.length - 1;
+    return this.questionIndex >= this.questions.length - 1;
   }
 
   private openQuestion(index: number) {
@@ -546,7 +589,27 @@ export class Game {
 
   private setPhase(phase: GamePhase) {
     this._phase = phase;
+    this.scheduleAdvance();
     this.emit();
+  }
+
+  /** Otomatik geçiş açıksa cevap ve sıralama ekranlarından sonra kendiliğinden devam eder. */
+  private scheduleAdvance() {
+    this.clearAdvance();
+    if (!this.settings.autoAdvance) return;
+    let delayMs: number;
+    if (this._phase === 'LEADERBOARD') delayMs = AUTO_ADVANCE_MS.leaderboard;
+    else if (this._phase !== 'REVEAL') return;
+    else if (this.currentQuestion.explanation) delayMs = AUTO_ADVANCE_MS.revealWithExplanation;
+    else delayMs = AUTO_ADVANCE_MS.reveal;
+    this.autoAdvanceAt = Date.now() + delayMs;
+    this.advanceTimer = setTimeout(() => this.next(), delayMs);
+  }
+
+  private clearAdvance() {
+    if (this.advanceTimer) clearTimeout(this.advanceTimer);
+    this.advanceTimer = null;
+    this.autoAdvanceAt = null;
   }
 
   private clearTimer() {
@@ -569,7 +632,7 @@ export class Game {
     const q = this.currentQuestion;
     return {
       index: this.questionIndex,
-      total: this.quiz.questions.length,
+      total: this.questions.length,
       text: q.text,
       imageUrl: q.imageUrl,
       // isCorrect bilerek kopyalanmıyor.
@@ -586,6 +649,10 @@ export class Game {
     for (const a of this.answers.values()) {
       distribution[a.choiceId] = (distribution[a.choiceId] ?? 0) + 1;
     }
-    return { correctChoiceId: this.correctChoiceId(), distribution };
+    return {
+      correctChoiceId: this.correctChoiceId(),
+      distribution,
+      explanation: this.currentQuestion.explanation,
+    };
   }
 }

@@ -1,4 +1,3 @@
-import { randomInt } from 'node:crypto';
 import type { BankCategory, QuizInputParsed } from '@canli-quiz/shared';
 import { anime } from './categories/anime';
 import { cografya } from './categories/cografya';
@@ -15,6 +14,7 @@ import { tarih } from './categories/tarih';
 import { turkceMuzik } from './categories/turkce-muzik';
 import { yemek } from './categories/yemek';
 import type { BankCategoryData, BankQuestion } from './types';
+import { shuffle } from '../shuffle';
 
 /** Yeni kategori eklemek için: categories/ altına dosya yazıp buraya eklemek yeterli. */
 export const BANK: BankCategoryData[] = [
@@ -58,15 +58,6 @@ export function listCategories(): BankCategory[] {
 }
 
 /** Fisher-Yates karıştırma; tahmin edilemez sıra için kriptografik rastgelelik kullanır. */
-function shuffle<T>(items: readonly T[]): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [result[i], result[j]] = [result[j]!, result[i]!];
-  }
-  return result;
-}
-
 export interface QuickQuizOptions {
   categories: string[];
   questionCount: number;

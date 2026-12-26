@@ -1,18 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useParams } from 'react-router';
-import { BOTS_PER_CLICK, MAX_BOTS_PER_GAME, type HostView } from '@canli-quiz/shared';
+import {
+  BOTS_PER_CLICK,
+  MAX_BOTS_PER_GAME,
+  type GameSettings,
+  type HostView,
+} from '@canli-quiz/shared';
 import { Avatar } from '../components/Avatar';
 import { AwardCards } from '../components/Awards';
 import { JoinQrCode } from '../components/JoinQrCode';
 import { ChoiceShape } from '../components/ChoiceShape';
 import { QuestionImage } from '../components/QuestionImage';
+import {
+  AutoAdvanceToggle,
+  GameSettingsPanel,
+  rememberGameSettings,
+  savedGameSettings,
+} from '../components/GameSettings';
 import { ReactionOverlay } from '../components/Reactions';
 import {
   BotTag,
   CenteredMessage,
   CountdownBadge,
   DoublePointsBadge,
+  Explanation,
   GameShell,
   Leaderboard,
   SoundToggle,
@@ -48,7 +60,7 @@ export function HostGamePage() {
     }
     if (creating.current) return;
     creating.current = true;
-    const res = await request('host:create', { quizId });
+    const res = await request('host:create', { quizId, settings: savedGameSettings() });
     creating.current = false;
     if (res.ok) {
       sessionValue.set(hostKey(quizId), res.data.pin);
@@ -78,7 +90,8 @@ export function HostGamePage() {
     if (!view) return;
     sound.unlock();
     setBusy(true);
-    const res = await request(event, { pin: view.pin });
+    // Aşama da gönderilir: oyun tam o anda kendiliğinden ilerlediyse bir ekran daha atlanmaz.
+    const res = await request(event, { pin: view.pin, phase: view.phase });
     setBusy(false);
     setError(res.ok ? null : res.error);
   }
@@ -93,6 +106,16 @@ export function HostGamePage() {
     if (!view) return;
     setBusy(true);
     const res = await request('host:bots', { pin: view.pin, count });
+    setBusy(false);
+    setError(res.ok ? null : res.error);
+  }
+
+  async function changeSettings(settings: GameSettings) {
+    if (!view) return;
+    // Lobideki seçim sonraki oyunlarda hazır gelir; oyun sırasında durdurmak geçicidir.
+    if (view.phase === 'LOBBY') rememberGameSettings(settings);
+    setBusy(true);
+    const res = await request('host:settings', { pin: view.pin, settings });
     setBusy(false);
     setError(res.ok ? null : res.error);
   }
@@ -134,6 +157,16 @@ export function HostGamePage() {
               PIN <strong className="ml-1 text-white tabular-nums">{view.pin}</strong>
             </span>
           )}
+          {/* Site, sunucudan birkaç dakika önce güncellenmiş olabilir; o sırada ayarlar gelmez. */}
+          {view.settings && view.phase !== 'LOBBY' && view.phase !== 'ENDED' && (
+            <AutoAdvanceToggle
+              enabled={view.settings.autoAdvance}
+              disabled={busy}
+              onToggle={() =>
+                changeSettings({ ...view.settings, autoAdvance: !view.settings.autoAdvance })
+              }
+            />
+          )}
           <SoundToggle />
           {view.phase !== 'LOBBY' && view.phase !== 'ENDED' && (
             <button
@@ -171,6 +204,7 @@ export function HostGamePage() {
               onStart={() => act('host:start')}
               onKick={kick}
               onSetBots={setBots}
+              onChangeSettings={changeSettings}
             />
           )}
           {(view.phase === 'QUESTION' || view.phase === 'REVEAL') && (
@@ -182,7 +216,11 @@ export function HostGamePage() {
               <div className="w-full max-w-2xl">
                 <Leaderboard entries={view.leaderboard} />
               </div>
-              <NextButton busy={busy} onClick={() => act('host:next')}>
+              <NextButton
+                busy={busy}
+                autoAdvanceAt={view.autoAdvanceAt}
+                onClick={() => act('host:next')}
+              >
                 Sonraki soru
               </NextButton>
             </div>
@@ -200,12 +238,14 @@ function Lobby({
   onStart,
   onKick,
   onSetBots,
+  onChangeSettings,
 }: {
   view: HostView;
   busy: boolean;
   onStart: () => void;
   onKick: (playerId: string) => void;
   onSetBots: (count: number) => void;
+  onChangeSettings: (settings: GameSettings) => void;
 }) {
   const joinUrl = `${window.location.origin}/oyun/${view.pin}`;
   const connected = view.players.filter((p) => p.connected).length;
@@ -315,6 +355,10 @@ function Lobby({
               Uygunsuz bir takma ad görürseniz ✕ ile oyuncuyu çıkarabilirsiniz.
             </p>
           </>
+        )}
+
+        {view.settings && (
+          <GameSettingsPanel value={view.settings} disabled={busy} onChange={onChangeSettings} />
         )}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-4">
@@ -466,6 +510,16 @@ function QuestionScreen({
         })}
       </ul>
 
+      {reveal?.explanation && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+        >
+          <Explanation text={reveal.explanation} className="text-center text-xl" />
+        </motion.div>
+      )}
+
       <div className="flex items-center justify-between gap-4">
         <span className="rounded-xl bg-white/10 px-4 py-2 text-lg font-semibold ring-1 ring-white/15">
           <span className="tabular-nums">
@@ -473,7 +527,7 @@ function QuestionScreen({
           </span>{' '}
           <span className="text-brand-100">cevap</span>
         </span>
-        <NextButton busy={busy} onClick={onNext}>
+        <NextButton busy={busy} autoAdvanceAt={view.autoAdvanceAt} onClick={onNext}>
           {reveal
             ? question.index + 1 === question.total
               ? 'Sonuçlar'
@@ -574,16 +628,29 @@ function Final({ view, onNewGame }: { view: HostView; onNewGame: () => void }) {
 
 function NextButton({
   busy,
+  autoAdvanceAt = null,
   onClick,
   children,
 }: {
   busy: boolean;
+  /** Otomatik geçiş açıksa kendiliğinden devam edilecek an; butonda geri sayım görünür. */
+  autoAdvanceAt?: number | null;
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  const remaining = useCountdown(autoAdvanceAt);
   return (
     <button type="button" onClick={onClick} disabled={busy} className={stageButtonLargeClass}>
       {children}
+      {remaining !== null && (
+        <span
+          aria-hidden
+          data-testid="otomatik-geri-sayim"
+          className="ml-2 grid h-7 min-w-7 place-items-center rounded-full bg-black/10 px-1.5 text-base tabular-nums"
+        >
+          {Math.ceil(remaining / 1000)}
+        </span>
+      )}
     </button>
   );
 }

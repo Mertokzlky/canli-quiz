@@ -46,6 +46,7 @@ describe('quiz editörü', () => {
     await u.type(within(only).getByLabelText('Soru metni'), 'Ay, Dünya’nın uydusudur.');
     await u.click(within(only).getByLabelText(/Çift puan/));
     expect(within(only).getByText('×2 puan')).toBeTruthy();
+    await u.type(within(only).getByLabelText(/Cevap açıklaması/), 'Tek doğal uydusudur. ');
 
     await u.click(screen.getByRole('button', { name: 'Kaydet' }));
     expect(create).toHaveBeenCalledTimes(1);
@@ -55,6 +56,7 @@ describe('quiz editörü', () => {
         imageUrl: null,
         timeLimitSec: 10,
         doublePoints: true,
+        explanation: 'Tek doğal uydusudur.',
         choices: [
           { text: 'Doğru', isCorrect: true },
           { text: 'Yanlış', isCorrect: false },

@@ -77,7 +77,7 @@ describe('cleanName', () => {
 describe('herkese açık quiz içeriği', () => {
   const quiz = (
     isPublic: boolean,
-    overrides: { title?: string; text?: string; choice?: string },
+    overrides: { title?: string; text?: string; choice?: string; explanation?: string },
   ) => ({
     title: overrides.title ?? 'Genel Kültür',
     description: 'Karışık sorular',
@@ -86,6 +86,7 @@ describe('herkese açık quiz içeriği', () => {
       {
         text: overrides.text ?? 'Türkiye’nin başkenti neresidir?',
         timeLimitSec: 20,
+        explanation: overrides.explanation ?? null,
         choices: [
           { text: overrides.choice ?? 'Ankara', isCorrect: true },
           { text: 'İzmir', isCorrect: false },
@@ -108,6 +109,9 @@ describe('herkese açık quiz içeriği', () => {
     ]);
     expect(issuePaths(quiz(true, { choice: 'amk' }))).toEqual([
       ['questions.0.choices.0.text', PUBLIC_QUIZ_PROFANITY_MESSAGE],
+    ]);
+    expect(issuePaths(quiz(true, { explanation: 'amk' }))).toEqual([
+      ['questions.0.explanation', PUBLIC_QUIZ_PROFANITY_MESSAGE],
     ]);
   });
 

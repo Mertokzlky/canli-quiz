@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   MAX_CHOICES,
+  MAX_EXPLANATION_LENGTH,
   MAX_QUESTIONS_PER_QUIZ,
   MIN_CHOICES,
   QUESTION_TIME_LIMITS,
@@ -38,6 +39,7 @@ interface QuestionDraft {
   imageUrl: string;
   timeLimitSec: number;
   doublePoints: boolean;
+  explanation: string;
   choices: ChoiceDraft[];
 }
 interface QuizDraft {
@@ -55,6 +57,7 @@ const emptyQuestion = (): QuestionDraft => ({
   imageUrl: '',
   timeLimitSec: 20,
   doublePoints: false,
+  explanation: '',
   choices: Array.from({ length: 4 }, (_, i) => ({ key: newKey(), text: '', isCorrect: i === 0 })),
 });
 
@@ -85,6 +88,7 @@ const fromDetail = (quiz: QuizDetail): QuizDraft => ({
     imageUrl: q.imageUrl ?? '',
     timeLimitSec: q.timeLimitSec,
     doublePoints: q.doublePoints,
+    explanation: q.explanation ?? '',
     choices: q.choices.map((c) => ({ key: newKey(), text: c.text, isCorrect: !!c.isCorrect })),
   })),
 });
@@ -99,6 +103,7 @@ const toInput = (draft: QuizDraft) => ({
     imageUrl: q.imageUrl.trim() || null,
     timeLimitSec: q.timeLimitSec,
     doublePoints: q.doublePoints,
+    explanation: q.explanation.trim() || null,
     choices: q.choices.map((c) => ({ text: c.text, isCorrect: c.isCorrect })),
   })),
 });
@@ -436,6 +441,30 @@ export function QuizEditorPage() {
                   </Button>
                 )}
               </fieldset>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor={`${q.key}-explanation`}
+                  className="text-sm font-semibold text-slate-700"
+                >
+                  Cevap açıklaması{' '}
+                  <span className="font-normal text-slate-400">
+                    (isteğe bağlı, cevap gösterilince ekranda çıkar)
+                  </span>
+                </label>
+                <textarea
+                  id={`${q.key}-explanation`}
+                  rows={2}
+                  maxLength={MAX_EXPLANATION_LENGTH}
+                  value={q.explanation}
+                  placeholder="Neden bu cevap doğru?"
+                  onChange={(e) =>
+                    updateQuestion(qi, (old) => ({ ...old, explanation: e.target.value }))
+                  }
+                  className={`${inputClass(Boolean(fields[`${prefix}.explanation`]))} resize-y`}
+                />
+                <FieldError message={fields[`${prefix}.explanation`]} />
+              </div>
             </Card>
           );
         })}
