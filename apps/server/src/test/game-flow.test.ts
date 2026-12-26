@@ -128,7 +128,7 @@ describe('canlı oyun akışı', () => {
   it('giriş yapmamış kullanıcı oyun açamaz', async () => {
     const anon = await client();
     const res = await emit(anon, 'host:create', { quizId });
-    expect(res).toEqual({ ok: false, error: 'Oyun başlatmak için giriş yapmalısınız' });
+    expect(res).toEqual({ ok: false, error: 'Oyun başlatmak için giriş yapmalısın' });
   });
 
   it('şifresi değişen hesabın eski oturumuyla oyun açılamaz, yenisiyle açılır', async () => {
@@ -153,7 +153,7 @@ describe('canlı oyun akışı', () => {
     const stale = await client(oldToken);
     expect(await emit(stale, 'host:create', { quizId: own.body.id })).toEqual({
       ok: false,
-      error: 'Oyun başlatmak için giriş yapmalısınız',
+      error: 'Oyun başlatmak için giriş yapmalısın',
     });
     const fresh = await client(changed.body.token as string);
     const opened = await emit<{ pin: string }>(fresh, 'host:create', { quizId: own.body.id });
@@ -247,7 +247,7 @@ describe('canlı oyun akışı', () => {
     });
     expect(
       await emit(ayseBack, 'player:answer', { pin, choiceId: q1.choices[0]!.id }),
-    ).toMatchObject({ ok: false, error: 'Bu soruya zaten cevap verdiniz' });
+    ).toMatchObject({ ok: false, error: 'Bu soruya zaten cevap verdin' });
     await emit(mehmet, 'player:answer', { pin, choiceId: q1.choices[1]!.id });
     const revealView = await reveal;
     expect(revealView.reveal?.correctChoiceId).toBe(q1.choices[0]!.id);
@@ -462,7 +462,7 @@ describe('canlı oyun akışı', () => {
     const intruder = await client(intruderReg.body.token);
     expect(await emit(intruder, 'host:rejoin', { pin })).toMatchObject({
       ok: false,
-      error: 'Bu oyunun sunucusu değilsiniz',
+      error: 'Bu oyunun sunucusu değilsin',
     });
   });
 
@@ -477,7 +477,7 @@ describe('canlı oyun akışı', () => {
     });
     expect(await emit(player, 'player:join', { pin, nickname: 'Sahte' })).toEqual({
       ok: false,
-      error: 'Bu oyuna zaten katıldınız',
+      error: 'Bu oyuna zaten katıldın',
     });
 
     const other = await client();

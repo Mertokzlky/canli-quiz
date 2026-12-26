@@ -128,7 +128,7 @@ export function QuizEditorPage() {
       .getQuiz(id)
       .then((quiz) => {
         if (!quiz.isOwner) {
-          setError('Bu quizi sadece sahibi düzenleyebilir. Panelden kopyalayabilirsiniz.');
+          setError('Bu quizi sadece sahibi düzenleyebilir. Panelden kopyalayabilirsin.');
           return;
         }
         setDraft(fromDetail(quiz));
@@ -214,7 +214,7 @@ export function QuizEditorPage() {
         />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="description" className="text-sm font-semibold text-slate-700">
-            Açıklama <span className="font-normal text-slate-400">(isteğe bağlı)</span>
+            Açıklama <span className="font-normal text-slate-500">(isteğe bağlı)</span>
           </label>
           <textarea
             id="description"
@@ -240,7 +240,7 @@ export function QuizEditorPage() {
             <strong className="font-semibold text-slate-900">Herkese açık</strong>
             <span className="block text-slate-500">
               {canPublish
-                ? 'Diğer kullanıcılar bu quizi oynatabilir ve kendi hesaplarına kopyalayabilir. Kopyalayan kişi doğru cevapları da görür; sınav gibi kullanacaksanız gizli tutun. Herkese açık quizlerde uygunsuz ifade kullanılamaz.'
+                ? 'Diğer kullanıcılar bu quizi oynatabilir ve kendi hesaplarına kopyalayabilir. Kopyalayan kişi doğru cevapları da görür; sınav gibi kullanacaksan gizli tut. Herkese açık quizlerde uygunsuz ifade kullanılamaz.'
                 : 'Demo hesabında quizler herkese açık yapılamaz. Yayınlamak için ücretsiz bir hesap açabilirsin.'}
             </span>
           </span>
@@ -350,7 +350,7 @@ export function QuizEditorPage() {
                   <span aria-hidden>⚡</span>
                   Çift puan
                   <span
-                    className={q.doublePoints ? 'text-amber-950/70' : 'font-normal text-slate-400'}
+                    className={q.doublePoints ? 'text-amber-950/70' : 'font-normal text-slate-500'}
                   >
                     (×2)
                   </span>
@@ -359,8 +359,7 @@ export function QuizEditorPage() {
 
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1.5 text-sm font-semibold text-slate-700">
-                  Şıklar{' '}
-                  <span className="font-normal text-slate-400">(doğru cevabı işaretleyin)</span>
+                  Şıklar <span className="font-normal text-slate-500">(doğru cevabı işaretle)</span>
                 </legend>
                 {q.choices.map((c, ci) => (
                   <div key={c.key} className="flex items-center gap-2">
@@ -448,7 +447,7 @@ export function QuizEditorPage() {
                   className="text-sm font-semibold text-slate-700"
                 >
                   Cevap açıklaması{' '}
-                  <span className="font-normal text-slate-400">
+                  <span className="font-normal text-slate-500">
                     (isteğe bağlı, cevap gösterilince ekranda çıkar)
                   </span>
                 </label>

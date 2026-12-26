@@ -58,10 +58,10 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
   if (isDatabaseUnavailable(err)) {
     console.error(
-      'Veritabanına bağlanılamadı. Yerelde çalışıyorsanız "npm run db:start -w @canli-quiz/server" ile başlatın.',
+      'Veritabanına bağlanılamadı. Yerelde çalışıyorsan "npm run db:start -w @canli-quiz/server" ile başlat.',
     );
     res.status(503).json({
-      error: 'Veritabanına şu an ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.',
+      error: 'Veritabanına şu an ulaşılamıyor. Lütfen biraz sonra tekrar dene.',
     } satisfies ApiError);
     return;
   }

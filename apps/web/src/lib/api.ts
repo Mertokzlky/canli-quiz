@@ -66,7 +66,7 @@ export const WAKE_TIMEOUT_MS = 90_000;
 const WAKE_RETRY_MS = 3000;
 
 const unreachable = () =>
-  new ApiRequestError(0, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+  new ApiRequestError(0, 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

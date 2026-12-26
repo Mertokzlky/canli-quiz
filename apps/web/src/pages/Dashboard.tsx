@@ -149,7 +149,7 @@ export function DashboardPage() {
             <h2 id="quizlerim" className="text-xl font-extrabold tracking-tight text-slate-900">
               Quizlerim{' '}
               {permanent.length > 0 && (
-                <span className="ml-1 align-middle text-sm font-semibold text-slate-400">
+                <span className="ml-1 align-middle text-sm font-semibold text-slate-500">
                   {permanent.length}
                 </span>
               )}
@@ -164,7 +164,7 @@ export function DashboardPage() {
               <label className="relative flex-1">
                 <span className="sr-only">Quizlerde ara</span>
                 <span
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
                   aria-hidden
                 >
                   🔍
@@ -231,7 +231,7 @@ export function DashboardPage() {
                   className="text-lg font-extrabold tracking-tight text-slate-900"
                 >
                   ⚡ Son hızlı quizler{' '}
-                  <span className="ml-1 align-middle text-sm font-semibold text-slate-400">
+                  <span className="ml-1 align-middle text-sm font-semibold text-slate-500">
                     {quick.length}
                   </span>
                 </h2>
@@ -523,7 +523,7 @@ function QuizCard({ quiz, children }: { quiz: QuizSummary; children: React.React
           <p className="line-clamp-2 text-sm text-slate-600">{quiz.description}</p>
         )}
         {quiz.isOwner && (
-          <p className="text-xs text-slate-400">{formatRelative(quiz.updatedAt)} güncellendi</p>
+          <p className="text-xs text-slate-500">{formatRelative(quiz.updatedAt)} güncellendi</p>
         )}
         <div className="mt-auto flex items-center gap-2 pt-1">{children}</div>
       </div>

@@ -39,7 +39,7 @@ export async function request<E extends EventWithAck>(
     ) => Promise<AckResponse<AckData<E>>>;
     return await emit(event, payload);
   } catch {
-    return { ok: false, error: 'Sunucu cevap vermedi. Bağlantınızı kontrol edin.' };
+    return { ok: false, error: 'Sunucu cevap vermedi. Bağlantını kontrol et.' };
   }
 }
 

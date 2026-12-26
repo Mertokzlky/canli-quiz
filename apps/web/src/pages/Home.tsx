@@ -60,7 +60,7 @@ export function HomePage() {
         </nav>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-10 px-4 pt-6 pb-16">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-7 px-4 pt-2 pb-12">
         <div className="animate-rise flex flex-col items-center gap-4 text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-brand-100 uppercase ring-1 ring-white/15">
             <span className="relative flex h-2 w-2">
@@ -117,6 +117,8 @@ export function HomePage() {
           </button>
         </form>
 
+        {!user && <DemoButton tone="stage" />}
+
         <ol className="grid w-full max-w-3xl gap-3 sm:grid-cols-3">
           {STEPS.map((step, i) => (
             <li
@@ -141,19 +143,18 @@ export function HomePage() {
         </ol>
 
         <p className="text-center text-sm text-brand-100">
-          Quiz hazırlamak mı istiyorsunuz?{' '}
+          Quiz hazırlamak mı istiyorsun?{' '}
           {user ? (
             <Link to="/panel" className="font-semibold text-white underline underline-offset-4">
-              Panelinize gidin
+              Paneline git
             </Link>
           ) : (
             <Link to="/kayit" className="font-semibold text-white underline underline-offset-4">
-              Ücretsiz hesap açın
+              Ücretsiz hesap aç
             </Link>
           )}{' '}
-          — 700'den fazla hazır soruyla saniyeler içinde başlayın.
+          — 700'den fazla hazır soruyla saniyeler içinde başla.
         </p>
-        {!user && <DemoButton tone="stage" />}
       </main>
 
       <footer className="mx-auto flex w-full max-w-5xl justify-center gap-5 px-4 pb-6 text-xs text-brand-200/80">

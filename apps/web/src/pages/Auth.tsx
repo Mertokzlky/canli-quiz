@@ -117,7 +117,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             {isRegister && (
               <TextField
                 id="displayName"
-                label="Adınız"
+                label="Adın"
                 autoComplete="name"
                 value={form.displayName}
                 onChange={set('displayName')}
@@ -152,17 +152,17 @@ export function AuthPage({ mode }: { mode: Mode }) {
             )}
 
             <Button type="submit" size="lg" disabled={submitting}>
-              {submitting ? 'Lütfen bekleyin...' : isRegister ? 'Kayıt ol' : 'Giriş yap'}
+              {submitting ? 'Lütfen bekle...' : isRegister ? 'Kayıt ol' : 'Giriş yap'}
             </Button>
 
             <p className="text-center text-sm text-slate-600">
-              {isRegister ? 'Zaten hesabınız var mı? ' : 'Hesabınız yok mu? '}
+              {isRegister ? 'Zaten hesabın var mı? ' : 'Hesabın yok mu? '}
               <Link
                 to={isRegister ? '/giris' : '/kayit'}
                 state={location.state}
                 className="font-semibold text-brand-600 hover:text-brand-800"
               >
-                {isRegister ? 'Giriş yapın' : 'Kayıt olun'}
+                {isRegister ? 'Giriş yap' : 'Kayıt ol'}
               </Link>
             </p>
             {isRegister && (
@@ -180,7 +180,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
           </form>
 
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            <div className="flex items-center gap-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <span className="h-px flex-1 bg-slate-200" />
               ya da
               <span className="h-px flex-1 bg-slate-200" />

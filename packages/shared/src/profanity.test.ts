@@ -73,9 +73,7 @@ describe('küfür filtresi', () => {
     const base = { email: 'a@example.com', password: 'gizli-sifre-123' };
     const result = registerSchema.safeParse({ ...base, displayName: 'Orospu Çocuğu' });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(
-      'Bu isim uygun değil, lütfen başka bir tane seçin',
-    );
+    expect(result.error?.issues[0]?.message).toBe('Bu isim uygun değil, lütfen başka bir tane seç');
     expect(registerSchema.safeParse({ ...base, displayName: 'Işık Yılmaz' }).success).toBe(true);
   });
 });

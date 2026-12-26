@@ -25,7 +25,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const token = readToken(req.headers.authorization);
   const userId = token ? await authenticate(token) : null;
   if (!userId) {
-    next(new HttpError(401, 'Bu işlem için giriş yapmalısınız'));
+    next(new HttpError(401, 'Bu işlem için giriş yapmalısın'));
     return;
   }
   req.userId = userId;
@@ -34,6 +34,6 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
 
 /** requireAuth'tan sonra kullanılır; userId'nin var olduğunu tip olarak garanti eder. */
 export function currentUserId(req: { userId?: string }): string {
-  if (!req.userId) throw new HttpError(401, 'Bu işlem için giriş yapmalısınız');
+  if (!req.userId) throw new HttpError(401, 'Bu işlem için giriş yapmalısın');
   return req.userId;
 }

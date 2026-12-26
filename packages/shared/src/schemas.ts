@@ -28,14 +28,14 @@ const displayNameSchema = z
   );
 
 export const registerSchema = z.object({
-  email: z.email('Geçerli bir e-posta girin').trim().toLowerCase(),
+  email: z.email('Geçerli bir e-posta gir').trim().toLowerCase(),
   password: passwordSchema,
   displayName: displayNameSchema,
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email: z.email('Geçerli bir e-posta girin').trim().toLowerCase(),
+  email: z.email('Geçerli bir e-posta gir').trim().toLowerCase(),
   password: z.string().min(1, 'Şifre gerekli'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -58,7 +58,7 @@ export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
 /** "Şifremi unuttum": sıfırlama bağlantısı istenen e-posta. */
 export const forgotPasswordSchema = z.object({
-  email: z.email('Geçerli bir e-posta girin').trim().toLowerCase(),
+  email: z.email('Geçerli bir e-posta gir').trim().toLowerCase(),
 });
 export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
 
@@ -119,7 +119,7 @@ export const questionInputSchema = z
 
 /** Herkese açık quizlerde uygunsuz ifade bulunan alanın altında gösterilen mesaj. */
 export const PUBLIC_QUIZ_PROFANITY_MESSAGE =
-  'Herkese açık quizlerde uygunsuz ifade kullanılamaz; düzeltin ya da quizi gizli yapın';
+  'Herkese açık quizlerde uygunsuz ifade kullanılamaz; düzelt ya da quizi gizli yap';
 
 export const quizInputSchema = z
   .object({
@@ -137,7 +137,7 @@ export const quizInputSchema = z
     isPublic: z.boolean().default(false),
     questions: z
       .array(questionInputSchema)
-      .min(1, 'En az bir soru ekleyin')
+      .min(1, 'En az bir soru ekle')
       .max(MAX_QUESTIONS_PER_QUIZ, `En fazla ${MAX_QUESTIONS_PER_QUIZ} soru eklenebilir`),
   })
   // Herkese açık quizler tüm kullanıcıların panelinde görünür; bu yüzden metinleri küfür
@@ -190,12 +190,12 @@ export const QUICK_QUIZ_SIZES = [5, 10, 15, 20] as const;
 export const quickQuizSchema = z.object({
   categories: z
     .array(z.string().min(1).max(40))
-    .min(1, 'En az bir kategori seçin')
+    .min(1, 'En az bir kategori seç')
     .max(20, 'En fazla 20 kategori seçilebilir'),
   questionCount: z
     .number()
     .int()
-    .min(1, 'En az 1 soru seçin')
+    .min(1, 'En az 1 soru seç')
     .max(MAX_QUESTIONS_PER_QUIZ, `En fazla ${MAX_QUESTIONS_PER_QUIZ} soru seçilebilir`),
   difficulty: z.enum(['karisik', ...BANK_DIFFICULTIES]).default('karisik'),
 });

@@ -24,7 +24,7 @@ export function createQuizCreationLimiter(limit: number, windowMs = 60 * 60 * 10
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: {
-      error: `Bir saatte en fazla ${limit} quiz oluşturabilirsiniz, lütfen biraz sonra tekrar deneyin`,
+      error: `Bir saatte en fazla ${limit} quiz oluşturabilirsin, lütfen biraz sonra tekrar dene`,
     },
   });
 }
@@ -36,7 +36,7 @@ export const quizCreationLimiter = createQuizCreationLimiter(
 /** Quiz oluşturan ya da düzenleyen kullanıcının sınırlarla ilgili bilgisi. */
 export async function findAuthor(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { isDemo: true } });
-  if (!user) throw new HttpError(401, 'Oturum geçersiz, lütfen tekrar giriş yapın');
+  if (!user) throw new HttpError(401, 'Oturum geçersiz, lütfen tekrar giriş yap');
   return user;
 }
 
@@ -45,7 +45,7 @@ export function assertCanPublish(author: { isDemo: boolean }, isPublic: boolean)
   if (isPublic && author.isDemo) {
     throw new HttpError(
       403,
-      'Demo hesabında quizler herkese açık yapılamaz. Yayınlamak için ücretsiz bir hesap açın.',
+      'Demo hesabında quizler herkese açık yapılamaz. Yayınlamak için ücretsiz bir hesap aç.',
       { isPublic: 'Demo hesabında quizler herkese açık yapılamaz' },
     );
   }
@@ -61,7 +61,7 @@ export async function assertQuizQuota(userId: string, author: { isDemo: boolean 
   if (count >= limit) {
     throw new HttpError(
       403,
-      `En fazla ${limit} quiz saklayabilirsiniz. Yenisi için kullanmadığınız bir quizi silin.`,
+      `En fazla ${limit} quiz saklayabilirsin. Yenisi için kullanmadığın bir quizi sil.`,
     );
   }
 }

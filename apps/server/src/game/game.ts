@@ -160,7 +160,7 @@ export class Game {
     // Görünen adı herkesin ekranına çıktığı için açık küfürler lobiye hiç girmez.
     if (containsProfanity(nickname)) throw new GameError(PROFANITY_MESSAGE);
     if (this.isNicknameTaken(nickname))
-      throw new GameError('Bu takma ad alınmış, başka bir tane seçin');
+      throw new GameError('Bu takma ad alınmış, başka bir tane seç');
 
     const player = this.insertPlayer(nickname, avatar, null);
     this.onChange(this, { type: 'roster' });
@@ -265,7 +265,7 @@ export class Game {
         this.openQuestion(this.questionIndex + 1);
         return;
       case 'LOBBY':
-        throw new GameError('Önce oyunu başlatın');
+        throw new GameError('Önce oyunu başlat');
       case 'ENDED':
         throw new GameError('Oyun bitti');
     }
@@ -281,7 +281,7 @@ export class Game {
     if (this._phase !== 'QUESTION') throw new GameError('Şu an cevap verilemez');
     const player = this.players.get(playerId);
     if (!player) throw new GameError('Oyuncu bulunamadı');
-    if (this.answers.has(playerId)) throw new GameError('Bu soruya zaten cevap verdiniz');
+    if (this.answers.has(playerId)) throw new GameError('Bu soruya zaten cevap verdin');
     if (!this.currentQuestion.choices.some((c) => c.id === choiceId)) {
       throw new GameError('Geçersiz şık');
     }

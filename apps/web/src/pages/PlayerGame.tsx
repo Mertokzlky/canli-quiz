@@ -70,7 +70,7 @@ export function PlayerGamePage() {
     const onConnect = () => void rejoin();
     const onClosed = ({ reason, message }: { reason: GameClosedReason; message: string }) => {
       sessionValue.set(playerKey(pin), null);
-      const title = reason === 'kicked' ? 'Oyundan çıkarıldınız' : 'Oyun kapandı';
+      const title = reason === 'kicked' ? 'Oyundan çıkarıldın' : 'Oyun kapandı';
       setStatus({ kind: 'closed', title, message });
     };
     const onView = (v: PlayerView) => {
@@ -93,7 +93,7 @@ export function PlayerGamePage() {
     return (
       <GameShell>
         <CenteredMessage
-          icon={status.title === 'Oyundan çıkarıldınız' ? '🚪' : '👋'}
+          icon={status.title === 'Oyundan çıkarıldın' ? '🚪' : '👋'}
           title={status.title}
         >
           <p className="max-w-sm text-brand-100">{status.message}</p>

@@ -51,7 +51,7 @@ describe('socket kötüye kullanım sınırları', () => {
     const other = await client();
     expect(await emit(other, 'player:rejoin', { pin: '999998', reconnectToken: 'x' })).toEqual({
       ok: false,
-      error: 'Çok fazla hatalı PIN denendi, lütfen bir dakika sonra tekrar deneyin',
+      error: 'Çok fazla hatalı PIN denendi, lütfen bir dakika sonra tekrar dene',
     });
   });
 
@@ -61,7 +61,7 @@ describe('socket kötüye kullanım sınırları', () => {
     await emit(socket, 'player:join', { pin: '999997', nickname: 'Ali' });
     expect(await emit(socket, 'player:join', { pin: '999997', nickname: 'Ali' })).toEqual({
       ok: false,
-      error: 'Çok fazla istek gönderdiniz, lütfen biraz bekleyip tekrar deneyin',
+      error: 'Çok fazla istek gönderdin, lütfen biraz bekleyip tekrar dene',
     });
   });
 

@@ -9,7 +9,7 @@ describe('api istemcisi', () => {
   it('token gönderilen istek 401 dönerse oturumu kapatır ve haber verir', async () => {
     tokenStore.set('eski-token');
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      jsonResponse(401, { error: 'Bu işlem için giriş yapmalısınız' }),
+      jsonResponse(401, { error: 'Bu işlem için giriş yapmalısın' }),
     );
     const expired = vi.fn();
     window.addEventListener(SESSION_EXPIRED_EVENT, expired);

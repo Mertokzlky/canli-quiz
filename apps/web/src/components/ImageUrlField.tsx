@@ -35,7 +35,7 @@ export function ImageUrlField({
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-sm font-semibold text-slate-700">
-          Görsel bağlantısı <span className="font-normal text-slate-400">(isteğe bağlı)</span>
+          Görsel bağlantısı <span className="font-normal text-slate-500">(isteğe bağlı)</span>
         </label>
         <button
           type="button"
@@ -60,15 +60,14 @@ export function ImageUrlField({
         className={inputClass(Boolean(error))}
       />
       <p className="text-xs text-slate-500">
-        İnternette herkese açık bir görselin adresini yapıştırın (sağ tık → "Resim adresini
-        kopyala").
+        İnternette herkese açık bir görselin adresini yapıştır (sağ tık → "Resim adresini kopyala").
       </p>
       <FieldError message={error} />
 
       {looksValid &&
         (failedUrl === url ? (
           <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Bu adresteki görsel yüklenemedi. Adresin doğrudan bir görsele ait olduğundan emin olun.
+            Bu adresteki görsel yüklenemedi. Adresin doğrudan bir görsele ait olduğundan emin ol.
           </p>
         ) : (
           <img

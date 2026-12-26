@@ -86,7 +86,7 @@ export function AppLayout() {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-8 text-center text-xs text-slate-400">
+      <footer className="mx-auto max-w-5xl px-4 pb-8 text-center text-xs text-slate-500">
         <Link to="/gizlilik" className="transition hover:text-slate-600">
           Gizlilik
         </Link>

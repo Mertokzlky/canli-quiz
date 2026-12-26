@@ -83,7 +83,7 @@ async function assertOwner(id: string, userId: string) {
     select: { ownerId: true, origin: true },
   });
   if (!quiz) throw notFound('Quiz');
-  if (quiz.ownerId !== userId) throw new HttpError(403, 'Bu quiz üzerinde yetkiniz yok');
+  if (quiz.ownerId !== userId) throw new HttpError(403, 'Bu quiz üzerinde yetkin yok');
   return quiz;
 }
 

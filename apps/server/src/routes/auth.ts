@@ -35,7 +35,7 @@ const limiter = (limit: number, windowMs: number, message: string) =>
     message: { error: message },
   });
 
-const TOO_MANY = 'Çok fazla deneme yaptınız, lütfen biraz sonra tekrar deneyin';
+const TOO_MANY = 'Çok fazla deneme yaptın, lütfen biraz sonra tekrar dene';
 
 // Kaba kuvvet denemelerine karşı: IP başına 15 dakikada 20 deneme.
 const authLimiter = limiter(20, 15 * 60 * 1000, TOO_MANY);
@@ -47,7 +47,7 @@ const forgotLimiter = limiter(5, 15 * 60 * 1000, TOO_MANY);
 const demoLimiter = limiter(
   10,
   60 * 60 * 1000,
-  'Kısa sürede çok fazla demo hesabı açıldı, lütfen biraz sonra tekrar deneyin',
+  'Kısa sürede çok fazla demo hesabı açıldı, lütfen biraz sonra tekrar dene',
 );
 
 const toPublicUser = (u: User): PublicUser => ({
@@ -64,7 +64,7 @@ const authResponse = (user: User): AuthResponse => ({
 
 async function findCurrentUser(req: { userId?: string }) {
   const user = await prisma.user.findUnique({ where: { id: currentUserId(req) } });
-  if (!user) throw new HttpError(401, 'Oturum geçersiz, lütfen tekrar giriş yapın');
+  if (!user) throw new HttpError(401, 'Oturum geçersiz, lütfen tekrar giriş yap');
   return user;
 }
 
@@ -130,7 +130,7 @@ authRouter.post('/reset', accountLimiter, async (req, res) => {
   if (!user) {
     throw new HttpError(
       400,
-      'Bu bağlantı geçersiz ya da süresi dolmuş. Lütfen yeni bir sıfırlama bağlantısı isteyin.',
+      'Bu bağlantı geçersiz ya da süresi dolmuş. Lütfen yeni bir sıfırlama bağlantısı iste.',
     );
   }
   res.json(authResponse(user));

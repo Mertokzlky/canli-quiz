@@ -263,7 +263,7 @@ function Lobby({
         <div className="rounded-2xl bg-white p-2 ring-1 ring-slate-200">
           <JoinQrCode url={joinUrl} size={208} />
         </div>
-        <div className="flex w-full items-center gap-3 text-xs font-bold tracking-widest text-slate-400 uppercase">
+        <div className="flex w-full items-center gap-3 text-xs font-bold tracking-widest text-slate-500 uppercase">
           <span className="h-px flex-1 bg-slate-200" />
           ya da
           <span className="h-px flex-1 bg-slate-200" />
@@ -352,7 +352,7 @@ function Lobby({
               </AnimatePresence>
             </ul>
             <p className="mt-auto text-sm text-brand-200/80">
-              Uygunsuz bir takma ad görürseniz ✕ ile oyuncuyu çıkarabilirsiniz.
+              Uygunsuz bir takma ad görürsen ✕ ile oyuncuyu çıkarabilirsin.
             </p>
           </>
         )}
@@ -363,7 +363,7 @@ function Lobby({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-4">
           <p className="min-w-48 flex-1 text-sm text-brand-100">
-            Tek başınaysanız bot ekleyip oyunu deneyebilirsiniz. Botlar oyun geçmişine yazılmaz.
+            Tek başınaysan bot ekleyip oyunu deneyebilirsin. Botlar oyun geçmişine yazılmaz.
           </p>
           <div className="flex gap-2">
             {bots > 0 && (

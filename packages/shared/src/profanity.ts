@@ -117,4 +117,4 @@ export function containsProfanity(text: string): boolean {
   return ROOT_REGEX.test(simplify(text).replace(/ /g, ''));
 }
 
-export const PROFANITY_MESSAGE = 'Bu isim uygun değil, lütfen başka bir tane seçin';
+export const PROFANITY_MESSAGE = 'Bu isim uygun değil, lütfen başka bir tane seç';

@@ -42,7 +42,10 @@ export const sessionValue = {
   },
 };
 
-/** Şıkların rengi (şekiller ChoiceShape'te). `dot` editördeki küçük renk işaretidir. */
+/**
+ * Şıkların rengi (şekiller ChoiceShape'te). `dot` editördeki küçük renk işaretidir.
+ * Yazı beyazdır; parlak sarıda okunmadığı için orada koyudur, yeşil de bu yüzden koyu tutulur.
+ */
 export const CHOICE_STYLES = [
   {
     bg: 'bg-gradient-to-br from-rose-500 to-red-600 shadow-red-950/30',
@@ -55,12 +58,12 @@ export const CHOICE_STYLES = [
     label: 'Mavi karo',
   },
   {
-    bg: 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-orange-950/30',
+    bg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-amber-950 shadow-orange-950/30',
     dot: 'bg-amber-400',
     label: 'Sarı daire',
   },
   {
-    bg: 'bg-gradient-to-br from-emerald-500 to-green-600 shadow-green-950/30',
+    bg: 'bg-gradient-to-br from-emerald-600 to-green-700 shadow-green-950/30',
     dot: 'bg-emerald-500',
     label: 'Yeşil kare',
   },

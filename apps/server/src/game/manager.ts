@@ -86,7 +86,7 @@ const DEFAULT_LIMITS = {
 /** Tepkilere açık aşamalar; soru sırasında dikkat dağıtmasın diye kapalıdır. */
 const REACTION_PHASES: readonly GamePhase[] = ['REVEAL', 'LEADERBOARD', 'ENDED'];
 
-const TOO_MANY = 'Çok fazla istek gönderdiniz, lütfen biraz bekleyip tekrar deneyin';
+const TOO_MANY = 'Çok fazla istek gönderdin, lütfen biraz bekleyip tekrar dene';
 
 const pinSchema = z.string().regex(new RegExp(`^\\d{${PIN_LENGTH}}$`), 'Geçersiz PIN');
 const idSchema = z.string().min(1).max(100);
@@ -211,7 +211,7 @@ export class GameManager {
       handler(schemas.pin, ({ pin }) => {
         const entry = this.getEntry(pin);
         if (entry.game.hostUserId !== this.requireUser(socket)) {
-          throw new GameError('Bu oyunun sunucusu değilsiniz');
+          throw new GameError('Bu oyunun sunucusu değilsin');
         }
         this.leaveCurrentGame(socket);
         entry.hostSocketId = socket.id;
@@ -291,7 +291,7 @@ export class GameManager {
         const entry = this.findEntryForPlayer(socket, pin);
         // Aynı bağlantı aynı oyuna ikinci kez katılamaz; aksi halde tek kişi lobiyi doldurabilirdi.
         if (socket.data.pin === pin && socket.data.playerId) {
-          throw new GameError('Bu oyuna zaten katıldınız');
+          throw new GameError('Bu oyuna zaten katıldın');
         }
         this.leaveCurrentGame(socket);
         const result = entry.game.addPlayer(nickname, avatar);
@@ -308,7 +308,7 @@ export class GameManager {
       handler(schemas.rejoin, ({ pin, reconnectToken }) => {
         const entry = this.findEntryForPlayer(socket, pin);
         const playerId = entry.game.findPlayerByToken(reconnectToken);
-        if (!playerId) throw new GameError('Oturumunuz bulunamadı, lütfen tekrar katılın');
+        if (!playerId) throw new GameError('Oturumun bulunamadı, lütfen tekrar katıl');
 
         this.leaveCurrentGame(socket);
         // Aynı oyuncu başka bir sekmeden dönerse eski bağlantı devre dışı kalır.
@@ -357,7 +357,7 @@ export class GameManager {
   // ---------- Yardımcılar ----------
 
   private requireUser(socket: QuizSocket): string {
-    if (!socket.data.userId) throw new GameError('Oyun başlatmak için giriş yapmalısınız');
+    if (!socket.data.userId) throw new GameError('Oyun başlatmak için giriş yapmalısın');
     return socket.data.userId;
   }
 
@@ -372,7 +372,7 @@ export class GameManager {
   private findEntryForPlayer(socket: QuizSocket, pin: string): GameEntry {
     const ip = this.ipOf(socket);
     if (this.badPins.isLimited(ip)) {
-      throw new GameError('Çok fazla hatalı PIN denendi, lütfen bir dakika sonra tekrar deneyin');
+      throw new GameError('Çok fazla hatalı PIN denendi, lütfen bir dakika sonra tekrar dene');
     }
     const entry = this.games.get(pin);
     if (!entry) {
@@ -390,7 +390,7 @@ export class GameManager {
 
   private hostGame(socket: QuizSocket, pin: string): Game {
     const entry = this.getEntry(pin);
-    if (entry.hostSocketId !== socket.id) throw new GameError('Bu oyunun sunucusu değilsiniz');
+    if (entry.hostSocketId !== socket.id) throw new GameError('Bu oyunun sunucusu değilsin');
     return entry.game;
   }
 
@@ -398,7 +398,7 @@ export class GameManager {
     const entry = this.getEntry(pin);
     const playerId = socket.data.playerId;
     if (socket.data.pin !== pin || !playerId || entry.playerSockets.get(playerId) !== socket.id) {
-      throw new GameError('Bu oyunda oyuncu değilsiniz');
+      throw new GameError('Bu oyunda oyuncu değilsin');
     }
     return { entry, playerId };
   }
@@ -437,7 +437,7 @@ export class GameManager {
       const pin = String(randomInt(min, 10 ** PIN_LENGTH));
       if (!this.games.has(pin)) return pin;
     }
-    throw new GameError('Şu an yeni oyun açılamıyor, lütfen tekrar deneyin');
+    throw new GameError('Şu an yeni oyun açılamıyor, lütfen tekrar dene');
   }
 
   /** Soketi bağlı olduğu oyundan ayırır (bağlantı koptuğunda veya başka oyuna geçerken). */

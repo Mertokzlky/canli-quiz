@@ -46,7 +46,7 @@ export function QuickQuizPage() {
 
   async function create(then: 'start' | 'edit') {
     if (selected.length === 0) {
-      setError('En az bir kategori seçin');
+      setError('En az bir kategori seç');
       return;
     }
     setBusy(then);
@@ -148,7 +148,7 @@ export function QuickQuizPage() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <p className="text-sm font-medium text-slate-600">
             {selected.length === 0
-              ? 'Kategori seçin'
+              ? 'Kategori seç'
               : available < count
                 ? `Bu seçimde ${available} soru var, hepsi kullanılacak`
                 : `${count} soru, ${selected.length} kategoriden`}

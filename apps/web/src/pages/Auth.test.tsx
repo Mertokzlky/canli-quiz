@@ -26,15 +26,15 @@ describe('kayıt ve giriş', () => {
     const user = userEvent.setup();
     renderAuth('/kayit');
 
-    await user.type(screen.getByLabelText('Adınız'), 'Orospu');
+    await user.type(screen.getByLabelText('Adın'), 'Orospu');
     await user.type(screen.getByLabelText('E-posta'), 'gecersiz-eposta');
     await user.type(screen.getByLabelText('Şifre'), 'kisa');
     await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
 
-    expect(screen.getByText('Bu isim uygun değil, lütfen başka bir tane seçin')).toBeTruthy();
-    expect(screen.getByText('Geçerli bir e-posta girin')).toBeTruthy();
+    expect(screen.getByText('Bu isim uygun değil, lütfen başka bir tane seç')).toBeTruthy();
+    expect(screen.getByText('Geçerli bir e-posta gir')).toBeTruthy();
     expect(screen.getByText('Şifre en az 8 karakter olmalı')).toBeTruthy();
-    expect(screen.getByLabelText('Adınız').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Adın').getAttribute('aria-invalid')).toBe('true');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
